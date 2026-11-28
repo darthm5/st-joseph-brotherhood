@@ -23,21 +23,15 @@
 <link rel="stylesheet" href="theme/property.css?v=2861">
 <link rel="stylesheet" href="theme/shop.css?v=2871">
 <link rel="stylesheet" href="theme/notifications.css?v=293">
+<link rel="icon" type="image/svg+xml" href="theme/brotherhood-favicon.svg">
+<link rel="alternate icon" href="theme/brotherhood-favicon.ico">
+<link rel="stylesheet" href="theme/mobile.css?v=295">
 </head>
 <body>
   <div class="site-shell">
     <aside class="sidebar" id="sidebar">
       <div class="brand">
-        <div class="crest" aria-label="Временный герб братства">
-          <svg viewBox="0 0 100 116" role="img" aria-hidden="true">
-            <path d="M8 7H92V64Q88 91 50 109Q12 91 8 64Z" fill="#6b292d" stroke="#c8a96e" stroke-width="4"/>
-            <path d="M16 15H84V62Q80 85 50 101Q20 85 16 62Z" fill="none" stroke="#e4d3ad" stroke-width="1.5"/>
-            <path d="M50 27V76M34 48L50 27L66 48M39 76H61" stroke="#d8bd82" stroke-width="4" fill="none" stroke-linecap="round"/>
-            <path d="M50 30C43 21 34 25 38 34C41 40 50 42 50 42C50 42 59 40 62 34C66 25 57 21 50 30Z" fill="#eee4cc"/>
-            <path d="M50 42V77M43 77H57" stroke="#eee4cc" stroke-width="2.5" stroke-linecap="round"/>
-            <path d="M50 14L52 19L58 20L53 24L54 30L50 26L46 30L47 24L42 20L48 19Z" fill="#d8bd82"/>
-          </svg>
-        </div>
+        <div class="crest"><img src="theme/brotherhood-crest.webp" alt="Герб братства" width="58" height="76"></div>
         <div class="brand-copy">
           <div class="brand-kicker">Внутренняя резиденция</div>
           <div class="brand-name">Братство<br>Святого Иосифа</div>
@@ -71,13 +65,13 @@
       <div class="sidebar-bottom">
         <div class="motto">LABOR ET FIDES</div>
         <div class="motto-translation">Труд и вера</div>
-        <div class="sidebar-version">Резиденция · версия 2.9.4</div>
+        <div class="sidebar-version">Резиденция · версия 2.9.5</div>
       </div>
     </aside>
 
     <main class="main-area">
       <header class="topbar">
-        <button class="mobile-menu" id="mobileMenu" aria-label="Открыть меню">☰</button>
+        <button class="mobile-menu" id="mobileMenu" aria-controls="sidebar" aria-expanded="false" aria-label="Открыть меню">☰</button>
         <div class="breadcrumbs"><span>Братство</span><b>/</b><strong id="breadcrumbCurrent">Главная</strong></div>
         <div class="topbar-actions">
 <button id="notice293Bell" class="secondary-button" hidden aria-label="Уведомления">🔔 Уведомления <span id="notice293Count"></span></button>
@@ -90,19 +84,7 @@
         <section class="page active-page" id="page-home">
           <div class="page-title-block"><div class="eyebrow">Резиденция · Сухдол</div><h1>Резиденция братства</h1><p>Братство Святого Иосифа Обручника</p></div>
           <div class="hero home272-hero"><div class="hero-text"><div class="eyebrow">Трудом и верой</div><h2 id="homeGreeting">Добро пожаловать!</h2><p>Пусть труд твой будет во благо братства, а ремесло приносит честь и достаток.</p><button class="primary-button" data-goto="profile">Моя личная грамота →</button></div>
-            <div class="hero-emblem">
-              <div class="hero-emblem-ring">
-                <svg viewBox="0 0 100 116" aria-hidden="true">
-                  <path d="M8 7H92V64Q88 91 50 109Q12 91 8 64Z" fill="#6b292d" stroke="#c8a96e" stroke-width="4"/>
-                  <path d="M16 15H84V62Q80 85 50 101Q20 85 16 62Z" fill="none" stroke="#e4d3ad" stroke-width="1.5"/>
-                  <path d="M50 27V76M34 48L50 27L66 48M39 76H61" stroke="#d8bd82" stroke-width="4" fill="none" stroke-linecap="round"/>
-                  <path d="M50 30C43 21 34 25 38 34C41 40 50 42 50 42C50 42 59 40 62 34C66 25 57 21 50 30Z" fill="#eee4cc"/>
-                  <path d="M50 42V77M43 77H57" stroke="#eee4cc" stroke-width="2.5" stroke-linecap="round"/>
-                  <path d="M50 14L52 19L58 20L53 24L54 30L50 26L46 30L47 24L42 20L48 19Z" fill="#d8bd82"/>
-                </svg>
-              </div>
-              <div class="hero-emblem-label">LABOR · FIDES · HONOR</div>
-            </div>
+            <div class="hero-emblem brotherhood-art"><img src="theme/brotherhood-banner.webp" alt="Братство Святого Иосифа Обручника — герб и ремёсла" width="1000" height="1000"></div>
           </div>
           <div class="home272-stats">
 <article class="panel home272-stat"><span class="home272-symbol">♙</span><strong id="homeMembers">—</strong><small>Участники</small></article>
@@ -682,7 +664,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="store-icons.js?v=2775"></script>
   <script src="store-products.js?v=2775"></script>
-  <script src="app.js?v=294"></script>
+  <script src="app.js?v=295"></script>
   <script>
   (()=>{const d=document.getElementById('craftShowDirectory'),c=document.getElementById('craftShowCalculator'),area=document.getElementById('craftDirectoryArea'),calc=document.getElementById('craftCalculator');if(!d||!c||!area||!calc)return;
   d.addEventListener('click',()=>{writeRoute('crafts','directory');area.hidden=false;calc.hidden=true;document.querySelector('#page-crafts .page-title-block').hidden=false;d.classList.add('craft-switch-active');c.classList.remove('craft-switch-active')});

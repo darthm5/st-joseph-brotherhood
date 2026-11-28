@@ -2849,3 +2849,15 @@ function adminAudit294(panel){
  }catch(e){if(token===seq&&panel.isConnected)status.textContent='Ошибка: '+e.message;}finally{if(token===seq)more.disabled=false;}}
  filter.onchange=()=>load(true);refresh.onclick=()=>load(true);more.onclick=()=>load(false);load(true);
 }
+
+// 2.9.5: keep the mobile menu accessible and wide tables locally scrollable.
+(() => {
+ const menu=document.getElementById('mobileMenu');
+ const side=document.getElementById('sidebar');
+ const sync=()=>menu.setAttribute('aria-expanded',String(side.classList.contains('open')));
+ new MutationObserver(sync).observe(side,{attributes:true,attributeFilter:['class']}); sync();
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&side.classList.contains('open')&&!document.querySelector('dialog[open]')){side.classList.remove('open');menu.focus();}});
+ const wrap=()=>{document.querySelectorAll('.page table,dialog table').forEach(t=>{if(t.closest('#craftEmbedded,.mobile-table-scroll,.tablebox,.market-table-wrap'))return;const parent=t.parentElement;if(!parent)return;const box=document.createElement('div');box.className='mobile-table-scroll';parent.insertBefore(box,t);box.append(t);});};
+ let queued=false; const schedule=()=>{if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;if(innerWidth<=900)wrap();});};
+ new MutationObserver(schedule).observe(document.querySelector('.content-wrap'),{childList:true,subtree:true});window.addEventListener('resize',schedule);schedule();
+})();

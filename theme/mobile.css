@@ -1,0 +1,24 @@
+/* 2.9.5 — heraldry and responsive layout */
+.sidebar .crest img{display:block;width:100%;height:auto;object-fit:contain}
+#page-home .home272-hero .brotherhood-art{display:block;flex:0 1 360px;width:360px;min-width:0;margin:0;align-self:center}
+#page-home .brotherhood-art img{display:block;width:100%;height:auto;border:1px solid #b39150;border-radius:4px;box-shadow:0 5px 20px #0005}
+@media(max-width:900px){
+.site-shell .sidebar{height:100vh;height:100dvh;overflow-y:auto;overscroll-behavior:contain;padding-bottom:env(safe-area-inset-bottom)}
+.site-shell .sidebar:not(.open){visibility:hidden}.site-shell .sidebar.open{visibility:visible}
+.sidebar .nav-item{min-height:44px}.guild-nav-group summary{min-height:36px}
+.site-shell .topbar{flex-wrap:wrap;align-items:center}.topbar-actions{margin-left:auto;justify-content:flex-end;max-width:100%}.mobile-menu{min-width:44px;min-height:44px}
+.content-wrap,.page,.panel{min-width:0;max-width:100%;box-sizing:border-box}
+.page input:not([type=checkbox]):not([type=radio]),.page select,.page textarea,dialog input:not([type=checkbox]):not([type=radio]),dialog select,dialog textarea{max-width:100%;font-size:16px;box-sizing:border-box}
+.page .primary-button,.page .secondary-button,dialog button{min-height:44px;white-space:normal}
+dialog{box-sizing:border-box;max-width:calc(100vw - 20px)!important;max-height:calc(100dvh - 24px)!important;overflow:auto;overscroll-behavior:contain}
+.mobile-table-scroll,.tablebox,.market-table-wrap{max-width:100%;min-width:0;overflow-x:auto;overscroll-behavior-x:contain}
+.mobile-table-scroll>table{min-width:460px}
+#page-map .map-layout{grid-template-columns:minmax(0,1fr)}#page-map .map-side{max-height:none}#page-map .map-viewport{height:55dvh;min-height:260px;max-height:650px}
+#craftEmbedded.craft-v252 .craft252-shell,#craftEmbedded.craft-v252 .craft252-page{min-width:0;max-width:100%}
+}
+@media(max-width:650px){
+#page-home .home272-hero{display:flex;flex-direction:column;align-items:stretch;gap:16px}#page-home .home272-hero .brotherhood-art{flex:none;width:min(100%,420px);margin:auto;display:block}
+.site-shell .topbar{padding:8px 10px;gap:6px}.breadcrumbs{flex:1}.breadcrumbs strong{font-size:18px;overflow-wrap:anywhere}.topbar-actions{flex:1 0 100%;justify-content:flex-end}.topbar-actions button{min-height:40px}
+#page-storehouse .store-inventory{grid-template-columns:minmax(0,1fr)}#page-storehouse .store-basket{position:static}#page-storehouse .store-catalog{grid-template-columns:repeat(2,minmax(0,1fr))}#page-storehouse .store-toolbar label{min-width:0;max-width:100%}
+#craftEmbedded.craft-v252 .craft252-navigation{grid-template-columns:repeat(2,minmax(0,1fr))}#craftEmbedded.craft-v252 .craft252-nav-btn{min-width:0;overflow-wrap:anywhere}
+}

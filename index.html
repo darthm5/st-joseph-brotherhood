@@ -27,6 +27,7 @@
 <link rel="alternate icon" href="theme/brotherhood-favicon.ico">
 <link rel="stylesheet" href="theme/mobile.css?v=295">
 <link rel="stylesheet" href="theme/updates2961.css?v=2961">
+<link rel="stylesheet" href="theme/home2971.css?v=2971">
 </head>
 <body>
   <div class="site-shell">
@@ -66,7 +67,7 @@
       <div class="sidebar-bottom">
         <div class="motto">LABOR ET FIDES</div>
         <div class="motto-translation">Труд и вера</div>
-        <div class="sidebar-version">Резиденция · версия 2.9.6.2</div>
+        <div class="sidebar-version">Резиденция · версия 2.9.7.1</div>
       </div>
     </aside>
 
@@ -93,6 +94,10 @@
 <article class="panel home272-stat"><button type="button" class="home-stat-link"><span class="home272-symbol">▤</span><strong id="homeMine">—</strong><small>Мои дела</small></button></article>
           </div>
           <div class="home272-toolbar"><span id="homeStatus" role="status"></span><button class="secondary-button" id="homeRefresh">Обновить</button></div>
+          <div class="home272-columns" id="homePersonal2971">
+            <article class="panel home272-panel"><h2>Мои дела</h2><div id="homePersonalRows"></div></article>
+            <article class="panel home272-panel"><div class="home272-heading"><h2>Ближайшие события</h2><button type="button" class="secondary-button" id="homeCalendar2971">Календарь →</button></div><div id="homeUpcomingRows"></div></article>
+          </div>
           <article class="panel home272-panel"><div class="home272-heading"><h2>Доска объявлений</h2><button class="secondary-button" id="homeAnnouncements">Все объявления →</button></div><div id="homeNotices"></div></article>
         </section>
 
@@ -664,7 +669,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="store-icons.js?v=296"></script>
   <script src="store-products.js?v=296"></script>
-  <script src="app.js?v=2962"></script>
+  <script src="app.js?v=2971"></script>
   <script>
   (()=>{const d=document.getElementById('craftShowDirectory'),c=document.getElementById('craftShowCalculator'),area=document.getElementById('craftDirectoryArea'),calc=document.getElementById('craftCalculator');if(!d||!c||!area||!calc)return;
   d.addEventListener('click',()=>{writeRoute('crafts','directory');area.hidden=false;calc.hidden=true;document.querySelector('#page-crafts .page-title-block').hidden=false;d.classList.add('craft-switch-active');c.classList.remove('craft-switch-active')});

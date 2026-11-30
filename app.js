@@ -2639,8 +2639,9 @@ const home272Date=value=>value?new Date(value).toLocaleString('ru-RU',{dateStyle
 function home272List(id,rows,empty){const root=home272(id);root.replaceChildren();if(!rows.length)root.append(element('p','home272-meta',empty));for(const r of rows){const card=element('div','home272-record'+(r.pinned?' home272-pinned':''));if(r.meta)card.append(element('small','home272-meta',r.meta));card.append(element('strong','',r.title));if(r.body)card.append(element('p','',r.body));root.append(card);}}
 async function loadHome272(){
  const uid=currentSession?.user?.id,admin=accessState.mode==='admin';if(!uid||!supabaseClient||!['admin','approved'].includes(accessState.mode))return;
- const seq=++home272Sequence;const active=()=>seq===home272Sequence&&currentSession?.user?.id===uid&&['admin','approved'].includes(accessState.mode)&&homePage.classList.contains('active-page');
+ const seq=++home272Sequence;const generation=accessSequence;const active=()=>generation===accessSequence&&seq===home272Sequence&&currentSession?.user?.id===uid&&['admin','approved'].includes(accessState.mode)&&homePage.classList.contains('active-page');
 
+ void homePersonalLoad2971();
  const count=(table,field,value)=>supabaseClient.from(table).select('*',{count:'exact',head:true}).eq(field,value);
  const jobs=[
  supabaseClient.from('profiles').select('character_first_name').eq('id',uid).maybeSingle(),
@@ -2819,6 +2820,7 @@ async function revalidateAccess2921(){
       if(!await revalidateAccess2921()||document.hidden||!navigator.onLine)return;
       const jobs=[];
       if(window.notice293Refresh)jobs.push(window.notice293Refresh());
+      if(homePage.classList.contains("active-page")&&canVisit("home"))jobs.push(homePersonalLoad2971());
       if(householdAllowed()){
         if(storehousePage.classList.contains('active-page'))jobs.push(storePollBadges());
         if(document.getElementById('page-market')?.classList.contains('active-page')&&!marketBusy&&!marketEl('marketDetail').open&&marketPanel!=='marketCreatePanel'&&marketPanel!=='shopPanel')jobs.push(loadMarket());
@@ -2879,3 +2881,31 @@ async function loadTreasuryRanking(){
 }
 document.getElementById('trRankPeriod').onchange=()=>{const custom=document.getElementById('trRankPeriod').value==='custom';for(const id of ['trFromLabel','trToLabel'])document.getElementById(id).hidden=!custom;if(!custom)loadTreasuryRanking();};
 document.getElementById('trRankApply').onclick=loadTreasuryRanking;
+
+// v2.9.7.1 — personal overview, using existing RLS and RPCs.
+let homePersonalSeq2971=0, homePersonalScope2971='';
+async function homePersonalLoad2971(){
+ const uid=currentSession?.user?.id, generation=accessSequence, household=householdAllowed();
+ if(!uid||!supabaseClient||!['approved','admin'].includes(accessState.mode))return;
+ const seq=++homePersonalSeq2971, scope=JSON.stringify([uid,generation,household]);
+ const active=()=>seq===homePersonalSeq2971&&generation===accessSequence&&uid===currentSession?.user?.id&&household===householdAllowed()&&homePage.classList.contains('active-page')&&['approved','admin'].includes(accessState.mode);
+ const root=home272('homePersonalRows'), upcoming=home272('homeUpcomingRows');
+ if(scope!==homePersonalScope2971){root.replaceChildren();upcoming.replaceChildren();homePersonalScope2971=scope;}
+ const count=(table,key='id')=>supabaseClient.from(table).select(key,{count:'exact',head:true});
+ const checked=r=>{if(r.error)throw r.error;return r;};
+ const tasks=[['Активные поручения',()=>count('work_tasks').eq('assigned_to',uid).in('status',['assigned','submitted']).then(checked).then(r=>r.count),()=>home272('homeMine').closest('button').click()]];
+ if(household){
+  tasks.push(['Заявки на ресурсы',async()=>{const r=await Promise.all([count('storage_requests').eq('user_id',uid).eq('status','pending'),count('storage_craft_batches','token').eq('user_id',uid).eq('status','pending')]);return r.reduce((n,x)=>n+checked(x).count,0);},()=>{navigate('storehouse');storeOpenPanel('storeOwnRequestsPanel',false);}]);
+  tasks.push(['Заявки в казну',()=>count('treasury_requests').eq('user_id',uid).eq('status','pending').then(checked).then(r=>r.count),()=>{navigate('treasury');trSelect('requests');}]);
+  tasks.push(['Отклики на объявления',()=>count('market_reactions_v2822','position_id,market_ad_items!inner(id,market_ads!inner(author_id,status))').eq('market_ad_items.market_ads.author_id',uid).eq('market_ad_items.market_ads.status','active').eq('market_ad_items.closed_v2822',false).then(checked).then(r=>r.count),()=>{navigate('market','trade');marketOpenPanel('marketMinePanel',true);}]);
+ }
+ tasks.push(['Голосования без моего голоса',()=>supabaseClient.rpc('guild_poll_list').then(checked).then(r=>pollOrganize(r.data||[]).filter(p=>pollActive(p)&&!p.myVoted).length),()=>{navigate('ratusha');pollFilter='active';hallShow('polls');}]);
+ const events=supabaseClient.from('guild_events').select('id,title,starts_at,location').eq('status','scheduled').gt('starts_at',new Date().toISOString()).order('starts_at',{ascending:true}).order('id',{ascending:true}).limit(3);
+ const [results,eventResult]=await Promise.all([Promise.allSettled(tasks.map(t=>Promise.resolve().then(t[1]))),Promise.resolve(events).then(checked).then(r=>({data:r.data}),()=>({error:true}))]);
+ if(!active())return;
+ root.replaceChildren();tasks.forEach(([label,_,go],i)=>{const r=results[i],b=element('button','home2971-row');b.type='button';b.append(element('span','',label),element('strong','home2971-count',r.status==='fulfilled'&&Number.isFinite(r.value)?String(r.value):'—'));b.onclick=()=>{if(uid===currentSession?.user?.id&&generation===accessSequence&&household===householdAllowed())go();};root.append(b);});
+ upcoming.replaceChildren();if(eventResult.error||!eventResult.data?.length)upcoming.append(element('p','home272-meta',eventResult.error?'Не удалось получить события.':'Предстоящих событий нет.'));
+ else for(const ev of eventResult.data){const b=element('button','home2971-event');b.type='button';b.append(element('small','home272-meta',home272Date(ev.starts_at)),element('strong','',ev.title));if(ev.location)b.append(element('small','home272-meta',ev.location));b.onclick=()=>{if(uid!==currentSession?.user?.id||generation!==accessSequence||!canVisit('calendar'))return;navigate('calendar');calPanel=null;calOpen('calendarListPanel');calEl('calendarFilter').value='all';calRender();};upcoming.append(b);}
+}
+home272('homeCalendar2971').onclick=()=>{if(canVisit('calendar')){navigate('calendar');calPanel=null;calOpen('calendarListPanel');calEl('calendarFilter').value='all';calRender();}};
+document.addEventListener('household-access-change',()=>{homePersonalSeq2971++;homePersonalScope2971='';home272('homePersonalRows').replaceChildren();home272('homeUpcomingRows').replaceChildren();});

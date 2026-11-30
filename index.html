@@ -32,6 +32,7 @@
 <link rel="stylesheet" href="theme/ui2973.css?v=2973">
 <style>.draft-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:8px 0 14px}.draft-status{color:inherit;opacity:.8}.draft-bar button{font-size:.85em}</style>
 <link rel="stylesheet" href="theme/journal.css?v=2977">
+<link rel="stylesheet" href="theme/guide.css?v=2978">
 </head>
 <body>
   <div class="site-shell">
@@ -71,7 +72,7 @@
       <div class="sidebar-bottom">
         <div class="motto">LABOR ET FIDES</div>
         <div class="motto-translation">Труд и вера</div>
-        <div class="sidebar-version">Резиденция · версия 2.9.7.7</div>
+        <div class="sidebar-version">Резиденция · версия 2.9.7.8</div>
       </div>
     </aside>
 
@@ -92,6 +93,7 @@
           <div class="page-title-block"><div class="eyebrow">Резиденция · Сухдол</div><h1>Резиденция братства</h1><p>Братство Святого Иосифа Обручника</p></div>
           <div class="hero home272-hero"><div class="hero-text"><div class="eyebrow">Трудом и верой</div><h2 id="homeGreeting">Добро пожаловать!</h2><p>Пусть труд твой будет во благо братства, а ремесло приносит честь и достаток.</p><button class="primary-button" data-goto="profile">Моя личная грамота →</button></div>
           </div>
+          <article class="panel guide-banner" id="guideBanner" hidden><div><h2>Путеводитель по резиденции</h2><p id="guideSummary" aria-live="polite"></p></div><button type="button" class="secondary-button" id="guideOpen">Открыть путеводитель →</button></article>
           <div class="home272-stats">
 <article class="panel home272-stat"><button type="button" class="home-stat-link"><span class="home272-symbol">♙</span><strong id="homeMembers">—</strong><small>Участники</small></button></article>
 <article class="panel home272-stat"><button type="button" class="home-stat-link"><span class="home272-symbol">◈</span><strong id="homeBalance">—</strong><small>Грошей в казне</small></button></article>
@@ -674,7 +676,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="store-icons.js?v=296"></script>
   <script src="store-products.js?v=296"></script>
-  <script src="app.js?v=2977"></script>
+  <script src="app.js?v=2978"></script>
   <script>
   (()=>{const d=document.getElementById('craftShowDirectory'),c=document.getElementById('craftShowCalculator'),area=document.getElementById('craftDirectoryArea'),calc=document.getElementById('craftCalculator');if(!d||!c||!area||!calc)return;
   d.addEventListener('click',()=>{writeRoute('crafts','directory');area.hidden=false;calc.hidden=true;document.querySelector('#page-crafts .page-title-block').hidden=false;d.classList.add('craft-switch-active');c.classList.remove('craft-switch-active')});
@@ -685,5 +687,7 @@
 <script src="notifications.js?v=2976"></script>
 <dialog id="globalSearchDialog" class="global-search"><div class="gs-head"><h2>Поиск по братству</h2><button type="button" id="globalSearchClose" class="secondary-button" aria-label="Закрыть">×</button></div><input id="globalSearchInput" type="search" placeholder="Имя, предмет, рецепт, событие…" autocomplete="off" aria-label="Поиск по братству"><p id="globalSearchStatus" role="status">Введите не менее двух символов.</p><div id="globalSearchResults"></div></dialog>
 <script src="global-search.js?v=2972"></script>
+<dialog id="guideDialog" class="guide-dialog" aria-labelledby="guideTitle"><header><h2 id="guideTitle">Путеводитель по резиденции</h2><button type="button" class="secondary-button" id="guideClose" aria-label="Закрыть">×</button></header><p>Добро пожаловать, брат или сестра! Освойте резиденцию в удобном темпе.</p><h3>Первые шаги</h3><progress id="guideProgress" value="0" max="1" aria-label="Прогресс знакомства"></progress><p id="guideCount" aria-live="polite"></p><div id="guideSteps"></div><h3>Разделы резиденции</h3><div id="guideSections"></div><p class="store-muted">Доступ к разделам зависит от вашего ранга. Отметки сохраняются в этом браузере.</p><p id="guideError" role="status"></p><button type="button" class="secondary-button" id="guideReset">Сбросить отметки</button></dialog>
+<script src="guide.js?v=2978"></script>
 </body>
 </html>

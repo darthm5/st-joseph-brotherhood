@@ -62,6 +62,7 @@ window.addEventListener('hashchange',()=>{if(['approved','admin'].includes(acces
 const householdPages = new Set(['treasury','storehouse','market','property','map']);
 function householdAllowed(){return ['approved','admin'].includes(accessState.mode)&&['Глава гильдии','Старейшина гильдии','Казначей','Писарь','Купец','Десятник','Гильдмастер','Мастер','Подмастерье','Возница','Охрана','Последователь'].includes(accessState.rank);}
 function canVisit(page) {
+  if(accessState.mode==='expelled')return page==='waiting';
   if(householdPages.has(page)&&!householdAllowed())return false;
   return page === "management" ? accessState.mode === "admin" : accessState.mode === "approved" || accessState.mode === "admin" || publicPages.has(page);
 }
@@ -92,6 +93,7 @@ function showWaiting() {
     loading:["Проверяем доступ…","Подождите, пока проверим вашу учётную запись."],
     register:["Представьтесь братству","Чтобы отправить заявку, заполните имя и фамилию персонажа в разделе «Мой кабинет» и сохраните анкету."],
     pending:["Заявка на рассмотрении","Анкета сохранена. Совет братства рассмотрит вашу заявку. Пока доступны только этот экран и ваш личный кабинет."],
+    expelled:["Вы исключены из братства","Доступ к резиденции закрыт. Обратитесь к администрации."],
     rejected:["Заявка отклонена","Совет братства отклонил заявку. Вы можете просмотреть и изменить собственную анкету."],
     error:["Не удалось проверить доступ","Проверьте подключение и повторите попытку. Если проблема повторится, обратитесь к администрации."],
     guest:["Войдите через Discord","Для подачи заявки требуется авторизация через Discord."]
@@ -99,7 +101,7 @@ function showWaiting() {
   const [title, body] = content[mode] || content.loading;
   heading.textContent = title;
   message.textContent = body;
-  profileButton.hidden = mode === "guest" || mode === "loading";
+  profileButton.hidden = mode === "guest" || mode === "loading" || mode === "expelled";
   refresh.hidden = mode === "guest";
   waitingPage.classList.add("active-page");
 }
@@ -113,14 +115,14 @@ async function refreshAccess() {
   try {
     const [adminResult, profileResult] = await Promise.all([
       supabaseClient.rpc("is_site_admin"),
-      supabaseClient.from("profiles").select("character_first_name,character_last_name,membership_status,game_rank").eq("id",userId).maybeSingle()
+      supabaseClient.from("profiles").select("character_first_name,character_last_name,membership_status,game_rank,expelled_at").eq("id",userId).maybeSingle()
     ]);
     if (sequence !== accessSequence || currentSession?.user?.id !== userId) return;
     if (adminResult.error) throw adminResult.error;
     if (profileResult.error) throw profileResult.error;
     const p = profileResult.data;
     const complete = !!(p?.character_first_name?.trim() && p?.character_last_name?.trim());
-    const mode = adminResult.data === true ? "admin" : !complete ? "register" : p.membership_status === "approved" ? "approved" : p.membership_status === "rejected" ? "rejected" : "pending";
+    const mode = p?.expelled_at ? "expelled" : adminResult.data === true ? "admin" : !complete ? "register" : p.membership_status === "approved" ? "approved" : p.membership_status === "rejected" ? "rejected" : "pending";
     accessState = {mode,status:p?.membership_status || null,complete,rank:p?.game_rank};
     updateNavigationAccess();
     if (mode === "admin" || mode === "approved") restoreRoute(); else navigate("waiting");
@@ -602,7 +604,7 @@ async function loadMembers() {
   membersMessage.textContent = "";
   const { data, error } = await supabaseClient.from("profiles")
     .select("id,character_first_name,character_last_name,character_age,profession,crafts,jobs,masteries,about,character_photo_url,membership_status,game_rank")
-    .order("created_at", {ascending:true});
+    .eq("membership_status","approved").order("created_at", {ascending:true});
   if (sequence !== membersLoadSequence || !currentSession?.user) return;
   if (error) {
     membersMessage.textContent = "Не удалось загрузить реестр: " + error.message;
@@ -664,7 +666,7 @@ async function loadAdminPanel() {
     adminNotice.textContent = "";
     const {data, error} = await supabaseClient.from("profiles")
       .select("id,discord_username,character_first_name,character_last_name,membership_status,game_rank,profession,created_at")
-      .order("created_at", {ascending: false});
+      .is("expelled_at",null).order("created_at", {ascending: false});
     if (error) throw error;
     if (sequence !== adminLoadSequence || currentSession?.user?.id !== userId) return;
     adminProfiles = data || [];
@@ -739,6 +741,7 @@ function renderAdminList() {
       await adminMutation("admin_set_member_rank", {target_user_id:p.id, new_rank:rank}, saveRank);
     });
     controls.append(statusGroup,saveStatus,rankGroup,saveRank);
+    if(p.id!==currentSession?.user?.id){const kick=element('button','secondary-button expel-member-button','Выгнать из братства');kick.type='button';kick.onclick=async()=>{if(!confirm(`Исключить «${characterName(p)}»? Анкета будет очищена, активные заявки и поручения закрыты. История сохранится. Действие необратимо.`))return;await adminMutation('admin_expel_member_v301',{target_user_id:p.id},kick);};controls.append(kick);}
     if(p.membership_status==='pending'&&adminTab==='applications'){
       const actions=element('div','admin-application-actions');
       for(const [status,label,cls] of [['approved','Принять','primary-button'],['rejected','Отклонить','secondary-button']]){const b=element('button',cls,label);b.type='button';b.onclick=async()=>{if(confirm(label+' заявку персонажа «'+characterName(p)+'»?'))await adminMutation('admin_set_member_status',{target_user_id:p.id,new_status:status},b);};actions.append(b);}card.append(actions);
@@ -901,7 +904,7 @@ async function loadTreasury() {
 
       journalAll("treasury_transactions","id,member_id,amount,description,created_at,recorded_by").then(data=>({data})),
       journalAll("treasury_requests","id,user_id,amount,comment,status,created_at,reviewed_at").then(data=>({data})),
-      storeAllRows("profiles","id,character_first_name,character_last_name,character_photo_url","id").then(data=>({data})),
+      storeAllRows("profiles","id,character_first_name,character_last_name,character_photo_url,membership_status","id").then(data=>({data})),
       supabaseClient.rpc("treasury_totals_v2913")
     ]);
     for (const result of [txResult,reqResult,profilesResult,totalsResult]) if(result.error) throw result.error;
@@ -935,7 +938,7 @@ async function loadTreasury() {
       }
       const memberSelect=adminForm.elements.member;
       memberSelect.replaceChildren(new Option("Без привязки к участнику",""));
-      for(const p of profiles.filter(p=>p.character_first_name||p.character_last_name).sort((a,b)=>(names.get(a.id)||"").localeCompare(names.get(b.id)||""))) memberSelect.add(new Option(names.get(p.id),p.id));
+      for(const p of profiles.filter(p=>p.membership_status==='approved'&&(p.character_first_name||p.character_last_name)).sort((a,b)=>(names.get(a.id)||"").localeCompare(names.get(b.id)||""))) memberSelect.add(new Option(names.get(p.id),p.id));
     }
     const portraits=new Map(profiles.map(p=>[p.id,p]));
     treasuryJournal={uid:userId,tx,portraits};
@@ -1128,7 +1131,7 @@ async function loadStorehouse() {
       storeAllRows("storage_items","id,name,category,unit,description,section","name"),
       Promise.resolve([]),
       storeAllRows("storage_requests","id,item_id,user_id,request_type,quantity,comment,status,created_at,reviewed_at"),
-      storeAllRows("profiles","id,character_first_name,character_last_name","created_at"),
+      storeAllRows("profiles","id,character_first_name,character_last_name,membership_status","created_at"),
       storeAllRows("storage_craft_batches","token,user_id,order_name,items,status,created_at,request_type"),
       loadStorageTotals2913()
     ]);
@@ -1143,7 +1146,7 @@ async function loadStorehouse() {
     storeEl("storePendingCount").textContent=storeNumber.format(requests.filter(r=>r.status==="pending").length+batches.filter(r=>r.status==="pending").length);
     storeRenderFilters();
     storeRequestCascade.update();storeManualCascade.update();
-    const members=profiles.filter(p=>p.character_first_name||p.character_last_name).sort((a,b)=>(storeProfiles.get(a.id)||"").localeCompare(storeProfiles.get(b.id)||"","ru"));
+    const members=profiles.filter(p=>p.membership_status==='approved'&&(p.character_first_name||p.character_last_name)).sort((a,b)=>(storeProfiles.get(a.id)||"").localeCompare(storeProfiles.get(b.id)||"","ru"));
     const memberSelect=storeEl("storeManualForm").elements.member;const selectedMember=memberSelect.value;
     memberSelect.replaceChildren(new Option("Общая операция",""));
     for(const p of members)memberSelect.add(new Option(storeProfiles.get(p.id),p.id));
@@ -2731,6 +2734,7 @@ function mediaInline(form,host){const t=form.elements.namedItem('body');const pi
 mediaInline(libEl('libraryEditor'),libEl('libFormat'));const chronBody=chronEl('chronEditor').elements.namedItem('body');const chronTools=document.createElement('div');chronBody.after(chronTools);mediaInline(chronEl('chronEditor'),chronTools);
 
 // Property registry v2.8.6
+var propertyActiveOwners=new Set();
 var propertyRows=[],propertyLoans=[],propertyNames=new Map(),propertyTab='cart',propertySeq=0,propertyBusy=false,propertyPolling=false;
 function pr(id){return document.getElementById(id)}
 function prNode(tag,text,cls){const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n}
@@ -2742,7 +2746,7 @@ function prActive(r){return propertyLoans.find(l=>l.property_id===r.id&&['active
 function prFree(r){return r.available&&!prActive(r)}
 function prStatus(l){return ({pending:'Ожидает решения',active:'В пользовании',returning:'Ожидает подтверждения возврата',returned:'Возвращена',rejected:'Отклонено',cancelled:'Отозвано'})[l.status]}
 function prDate(x){return x?new Date(x).toLocaleString('ru-RU'):'—'}
-async function propertyLoad(){const uid=prUid(),seq=++propertySeq;if(!uid||!canVisit('property'))return;pr('propertyMessage').textContent='';try{const [r,l,p]=await Promise.all([storeAllRows('guild_property','*'),storeAllRows('guild_cart_loans','*'),supabaseClient.from('profiles').select('id,character_first_name,character_last_name,membership_status')]);if(p.error)throw p.error;if(seq!==propertySeq||uid!==prUid()||!pr('page-property').classList.contains('active-page'))return;propertyRows=r;propertyLoans=l;propertyNames=new Map(p.data.map(x=>[x.id,[x.character_first_name,x.character_last_name].filter(Boolean).join(' ')||'Участник']));pr('propertyMessage').textContent='';propertyRender();}catch(e){if(seq===propertySeq&&uid===prUid())pr('propertyMessage').textContent='Ошибка: '+e.message;}}
+async function propertyLoad(){const uid=prUid(),seq=++propertySeq;if(!uid||!canVisit('property'))return;pr('propertyMessage').textContent='';try{const [r,l,p]=await Promise.all([storeAllRows('guild_property','*'),storeAllRows('guild_cart_loans','*'),supabaseClient.from('profiles').select('id,character_first_name,character_last_name,membership_status')]);if(p.error)throw p.error;if(seq!==propertySeq||uid!==prUid()||!pr('page-property').classList.contains('active-page'))return;propertyRows=r;propertyLoans=l;propertyActiveOwners=new Set(p.data.filter(x=>x.membership_status==='approved').map(x=>x.id));propertyNames=new Map(p.data.map(x=>[x.id,[x.character_first_name,x.character_last_name].filter(Boolean).join(' ')||'Участник']));pr('propertyMessage').textContent='';propertyRender();}catch(e){if(seq===propertySeq&&uid===prUid())pr('propertyMessage').textContent='Ошибка: '+e.message;}}
 function propertyRender(){const rows=propertyRows.filter(r=>!r.archived),uid=prUid(),q=pr('propertySearch').value.toLowerCase(),f=pr('propertyFilter').value;const stats=pr('propertyStats');stats.replaceChildren();for(const [n,v] of [['Домов',rows.filter(r=>r.kind==='house').length],['Телег',rows.filter(r=>r.kind==='cart').length],['Свободных телег',rows.filter(r=>r.kind==='cart'&&prFree(r)).length]]){const d=prNode('div',null,'stat-card');d.append(prNode('strong',v),prNode('small',n));stats.append(d)}const tabs=pr('propertyTabs');tabs.replaceChildren();for(const [k,n] of [['house','Дома'],['cart','Телеги'],['requests','Заявки'],['journal','Журнал']])prButton(tabs,n,()=>{propertyTab=k;pr('propertyFilter').value='all';propertyRender();uiPrefsCapture()},propertyTab===k);const pending=propertyLoans.filter(l=>['pending','returning'].includes(l.status)&&prManager(l)).length;pr('propertyBadge').textContent=pending;pr('propertyBadge').hidden=!pending;pr('propertyAdd').hidden=!['house','cart'].includes(propertyTab);pr('propertyFilter').options[2].hidden=propertyTab!=='cart';const list=pr('propertyList');list.replaceChildren();if(propertyTab!=='journal')document.getElementById('journal-pager-property')?.remove();list.className=['house','cart'].includes(propertyTab)?'property-grid':'property-records';if(['house','cart'].includes(propertyTab)){for(const r of rows.filter(r=>r.kind===propertyTab&&(!q||[r.title,r.location,r.description,prName(r.owner_id)].join(' ').toLowerCase().includes(q))&&(f!=='mine'||r.owner_id===uid)&&(f!=='free'||prFree(r)))){const d=prNode('article',null,'property-card');if(safePhoto(r.image_url)){const img=prNode('img');img.src=safePhoto(r.image_url);img.alt=r.title;img.loading='lazy';d.append(img)}d.append(prNode('h3',r.title),prNode('p','Владелец: '+prName(r.owner_id)),prNode('small',r.location),prNode('p',r.description),prNode('div','Содержание: '+Number(r.weekly_cost??0).toLocaleString('ru-RU')+' гр. / нед.','property-cost'));if(r.kind==='cart'){const loan=prActive(r);d.append(prNode('strong',loan?(loan.status==='returning'?'Ожидает возврата · ':'Занята · ')+prName(loan.borrower_id):r.available?'Свободна':'Недоступна',prFree(r)?'property-free':'property-taken'));if(prFree(r)&&r.owner_id!==uid&&!propertyLoans.some(l=>l.property_id===r.id&&l.borrower_id===uid&&l.status==='pending'))prButton(d,'Запросить телегу',()=>prRequest(r),true)}if(prManager(r)){if(r.kind==='cart'&&!prActive(r))prButton(d,r.available?'Запретить выдачу':'Разрешить выдачу',()=>prSave({...r,available:!r.available}));prButton(d,'Изменить',()=>prEdit(r));prButton(d,'Удалить',()=>{if(confirm('Убрать из реестра? История сохранится.'))prSave(r,true)})}list.append(d)}}else{for(const l of (propertyTab==='journal'?journalSlice('property',propertyLoans.filter(l=>(propertyTab==='journal'||(['pending','active','returning'].includes(l.status)&&(l.borrower_id===uid||prManager(l))))&&(f!=='mine'||l.borrower_id===uid||l.owner_id===uid)&&(!q||[l.cart_name,prName(l.borrower_id),prName(l.owner_id),l.purpose,prStatus(l)].join(' ').toLowerCase().includes(q))),list,propertyRender,JSON.stringify([q,f])):propertyLoans.filter(l=>(propertyTab==='journal'||(['pending','active','returning'].includes(l.status)&&(l.borrower_id===uid||prManager(l))))&&(f!=='mine'||l.borrower_id===uid||l.owner_id===uid)&&(!q||[l.cart_name,prName(l.borrower_id),prName(l.owner_id),l.purpose,prStatus(l)].join(' ').toLowerCase().includes(q))))){const d=prNode('article',null,'property-card');d.append(prNode('h3',l.cart_name),prNode('strong',prStatus(l)),prNode('p','Владелец: '+prName(l.owner_id)+' · Участник: '+prName(l.borrower_id)),prNode('p',l.purpose),prNode('small','Запрос: '+prDate(l.created_at)+' · Решение / выдача: '+prDate(l.decided_at)),prNode('small','Срок: '+prDate(l.due_at)+' · Возврат: '+prDate(l.returned_at)));if(l.due_at&&new Date(l.due_at)<new Date()&&['active','returning'].includes(l.status))d.append(prNode('strong','Просрочена','property-taken'));if(propertyTab==='requests'){const act=(n,a)=>prButton(d,n,()=>prLoan(l.property_id,l.id,a));if(l.status==='pending'){if(prManager(l)){act('Одобрить','approve');act('Отклонить','reject')}if(l.borrower_id===uid)act('Отозвать','cancel')}if(l.status==='active'&&l.borrower_id===uid)act('Вернуть','return');if(l.status==='returning'&&prManager(l))act('Подтвердить возврат','confirm')}list.append(d)}}if(!list.children.length)list.append(prNode('p','Записей пока нет.'))}
 async function prRpc(name,args){if(propertyBusy)return;propertyBusy=true;const uid=prUid();try{const {error}=await supabaseClient.rpc(name,args);if(error)throw error;if(uid!==prUid())return;pr('propertyDialog').close();showToast('Сохранено');await propertyLoad()}catch(e){showToast('Ошибка: '+e.message)}finally{propertyBusy=false}}
 function prSave(r,archive=false){return prRpc('property_save_v2861',{p_id:r.id||null,p_kind:r.kind,p_owner:r.owner_id,p_title:r.title,p_location:r.location||'',p_description:r.description||'',p_image:r.image_url||'',p_available:r.available!==false,p_archive:archive,p_weekly_cost:r.weekly_cost??0})}
@@ -2755,7 +2759,7 @@ function prEdit(r){
  const title=prField(f,'Название','text',r?.title||'',120);title.required=true;title.placeholder=kind==='house'?'Например, дом кузнеца':'Например, крытый фургон';title.parentNode.classList.add('property-wide');
  const loc=prField(f,'Местоположение','text',r?.location||'',200);loc.placeholder='Поселение';
  const cost=prField(f,'Содержание в неделю, гроши','number',r?.weekly_cost??0);cost.min=0;cost.max=1000000000;cost.step=1;cost.required=true;
- let owner=r?r.owner_id:uid;if(!r&&accessState.mode==='admin'){const l=prNode('label','Владелец'),sel=prNode('select');for(const [id,n] of [[null,'Братство'],...propertyNames]){const o=prNode('option',n);o.value=id||'';sel.append(o)}sel.value=uid;sel.onchange=()=>owner=sel.value||null;l.append(sel);f.append(l);l.classList.add('property-wide')}else f.append(prNode('div','Владелец: '+prName(owner),'property-owner property-wide'));
+ let owner=r?r.owner_id:uid;if(!r&&accessState.mode==='admin'){const l=prNode('label','Владелец'),sel=prNode('select');for(const [id,n] of [[null,'Братство'],...[...propertyNames].filter(([id])=>propertyActiveOwners.has(id))]){const o=prNode('option',n);o.value=id||'';sel.append(o)}sel.value=uid;sel.onchange=()=>owner=sel.value||null;l.append(sel);f.append(l);l.classList.add('property-wide')}else f.append(prNode('div','Владелец: '+prName(owner),'property-owner property-wide'));
  const desc=prField(f,'Описание (необязательно)','textarea',r?.description||'',4000);desc.rows=3;desc.parentNode.classList.add('property-wide');
  const photo=prNode('div',null,'property-photo property-wide'),preview=prNode('img'),info=prNode('div');preview.alt='Предпросмотр';preview.hidden=!safePhoto(r?.image_url);if(!preview.hidden)preview.src=safePhoto(r.image_url);photo.append(preview,info);f.append(photo);
  const file=prField(info,'Фото (необязательно)','file');file.accept='image/jpeg,image/png,image/webp';info.append(prNode('small','JPG, PNG, WebP · автоматическое сжатие'));file.onchange=()=>{const selected=file.files[0];if(!selected)return;const reader=new FileReader();reader.onload=()=>{preview.src=reader.result;preview.hidden=false};reader.readAsDataURL(selected)};
@@ -2798,13 +2802,13 @@ async function revalidateAccess2921(){
   if(!uid||!supabaseClient||accessState.mode==='loading')return false;
   const [admin,profile]=await Promise.all([
     supabaseClient.rpc('is_site_admin'),
-    supabaseClient.from('profiles').select('character_first_name,character_last_name,membership_status,game_rank').eq('id',uid).maybeSingle()
+    supabaseClient.from('profiles').select('character_first_name,character_last_name,membership_status,game_rank,expelled_at').eq('id',uid).maybeSingle()
   ]);
   if(uid!==currentSession?.user?.id||generation!==accessSequence)return false;
   if(admin.error||profile.error)return false;
   const p=profile.data;
   const complete=!!(p?.character_first_name?.trim()&&p?.character_last_name?.trim());
-  const mode=admin.data===true?'admin':!complete?'register':p.membership_status==='approved'?'approved':p.membership_status==='rejected'?'rejected':'pending';
+  const mode=p?.expelled_at?'expelled':admin.data===true?'admin':!complete?'register':p.membership_status==='approved'?'approved':p.membership_status==='rejected'?'rejected':'pending';
   if(mode!==accessState.mode||(p?.membership_status||null)!==accessState.status||p?.game_rank!==accessState.rank||complete!==accessState.complete){
     ++accessSequence;
     accessState={mode:'loading',status:null,complete:false};

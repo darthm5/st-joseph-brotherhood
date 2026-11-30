@@ -31,6 +31,7 @@
 <link rel="stylesheet" href="theme/global-search.css?v=2972">
 <link rel="stylesheet" href="theme/ui2973.css?v=2973">
 <style>.draft-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:8px 0 14px}.draft-status{color:inherit;opacity:.8}.draft-bar button{font-size:.85em}</style>
+<link rel="stylesheet" href="theme/journal.css?v=2977">
 </head>
 <body>
   <div class="site-shell">
@@ -70,7 +71,7 @@
       <div class="sidebar-bottom">
         <div class="motto">LABOR ET FIDES</div>
         <div class="motto-translation">Труд и вера</div>
-        <div class="sidebar-version">Резиденция · версия 2.9.7.6</div>
+        <div class="sidebar-version">Резиденция · версия 2.9.7.7</div>
       </div>
     </aside>
 
@@ -673,7 +674,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="store-icons.js?v=296"></script>
   <script src="store-products.js?v=296"></script>
-  <script src="app.js?v=2975"></script>
+  <script src="app.js?v=2977"></script>
   <script>
   (()=>{const d=document.getElementById('craftShowDirectory'),c=document.getElementById('craftShowCalculator'),area=document.getElementById('craftDirectoryArea'),calc=document.getElementById('craftCalculator');if(!d||!c||!area||!calc)return;
   d.addEventListener('click',()=>{writeRoute('crafts','directory');area.hidden=false;calc.hidden=true;document.querySelector('#page-crafts .page-title-block').hidden=false;d.classList.add('craft-switch-active');c.classList.remove('craft-switch-active')});

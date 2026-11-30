@@ -88,5 +88,6 @@
   if(which==='journal')journal.hidden=false;
   window.scrollTo?.({top:0,behavior:'instant'});
  }
+ window.craftOpenRecipes2972=()=>open('recipes');
  open('home');
 })();

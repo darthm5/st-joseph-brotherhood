@@ -155,6 +155,7 @@ function showToast(message) {
 }
 
 function navigate(page,sub='',replace=false) {
+  let pageLoad;
   if (!canVisit(page)) page = ['approved','admin'].includes(accessState.mode) ? 'home' : 'waiting';
   if(page==='market') sub=sub==='shop'?'shop':'trade';
   else if(page==='crafts') sub=sub==='calculator'?'calculator':'directory';
@@ -181,18 +182,18 @@ function navigate(page,sub='',replace=false) {
   waitingPage.classList.toggle("active-page", page === "waiting");
   if (page === "waiting") showWaiting();
   if (page === "management") loadAdminPanel();
-  if (page === "members") loadMembers();
+  if (page === "members") pageLoad=loadMembers();
   if (page === "crafts") { loadDirectory(); document.getElementById(sub==='calculator'?'craftShowCalculator':'craftShowDirectory').click(); }
   if (page === "treasury") loadTreasury();
-  if (page === "storehouse") loadStorehouse();
-  if (page === "work") loadWork();
-  if (page === "market") { marketOpenPanel(sub==='shop'?'shopPanel':null,true); if(sub!=='shop')loadMarket(); }
+  if (page === "storehouse") pageLoad=loadStorehouse();
+  if (page === "work") pageLoad=loadWork();
+  if (page === "market") { marketOpenPanel(sub==='shop'?'shopPanel':null,true,true); if(sub!=='shop')pageLoad=loadMarket(); else pageLoad=shopLoad(); }
   if (page === "property") propertyLoad();
-  if (page === "calendar") loadCalendar();
-  if (page === "chronicle") { chronShow("timeline"); loadChronicle(); }
+  if (page === "calendar") pageLoad=loadCalendar();
+  if (page === "chronicle") { chronShow("timeline"); pageLoad=loadChronicle(); }
   if (page === "ratusha") { hallShow("home"); }
   if (page === "map") { guildMapLoad(); }
-  if (page === "info") { libHome(); loadLibrary(); }
+  if (page === "info") { libHome(); pageLoad=loadLibrary(); }
   if (page === "home") {
     homePage.classList.add("active-page");
     loadHome272();
@@ -225,6 +226,7 @@ function navigate(page,sub='',replace=false) {
   breadcrumb.textContent = page === "waiting" ? "Вступление" : info[0];
   sidebar.classList.remove("open");
   window.scrollTo({ top: 0, behavior: "smooth" });
+  return pageLoad;
 }
 
 function renderAuthState(session) {
@@ -1437,14 +1439,14 @@ const marketEl = id => document.getElementById(id);
 const marketNode = (tag,text,cls='') => {const el=document.createElement(tag);if(text!==null&&text!==undefined)el.textContent=String(text);if(cls)el.className=cls;return el;};
 let marketPanel=null,marketEditing=null,marketRows=[],marketNames=new Map(),marketLoadToken=0,marketBusy=false,marketCatalog=[];
 const marketTypeNames={sell:'Продам',buy:'Куплю'};
-function marketOpenPanel(id,force=false){
+function marketOpenPanel(id,force=false,skipLoad=false){
   marketPanel=force?id:(marketPanel===id?null:id);
   for(const el of document.querySelectorAll('#page-market .market-panel'))el.hidden=el.id!==marketPanel;
   marketEl('marketBoardPanel').hidden=Boolean(marketPanel); marketTabState(); marketBadge();
   const inShop=marketPanel==='shopPanel';
   for(const id of ['marketTradeToolbar','marketTradeFooter','marketNotice'])marketEl(id).hidden=inShop;
   for(const [id,active] of [['marketTradeMode',!inShop],['marketShopMode',inShop]]){marketEl(id).classList.toggle('store-action-active',active);marketEl(id).setAttribute('aria-pressed',String(active));}
-  if(inShop)shopLoad();
+  if(inShop&&!skipLoad)shopLoad();
   marketEl('marketCount').hidden=marketPanel==='shopPanel';
   for(const b of document.querySelectorAll('[data-market-panel]')){const active=b.dataset.marketPanel===marketPanel;b.setAttribute('aria-expanded',String(active));b.classList.toggle('store-action-active',active);}
 }

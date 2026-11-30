@@ -19,15 +19,15 @@
    options();const filter=el('Filter').value,section=el('Section').value;
    let q=supabaseClient.from('guild_notifications').select('id,section,message,created_at,read_at').eq('recipient',uid).in('section',visible);
    if(section!=='all')q=q.eq('section',section);if(filter==='unread')q=q.is('read_at',null);if(filter==='read')q=q.not('read_at','is',null);
-   const r=await q.order('id',{ascending:false}).limit(limit+1);
+   const r=await q.order('id',{ascending:false}).range(0,limit);
    if(!valid()||!dialog.open)return;if(r.error)throw r.error;
-   const items=r.data.slice(0,limit).filter(i=>canVisit(i.section));el('Status').textContent=items.length?`Показано: ${items.length} · Непрочитанных: ${count.count||0}`:'Нет уведомлений по выбранным фильтрам.';el('List').replaceChildren();el('More').hidden=r.data.length<=limit;el('All').disabled=!count.count;
+   const items=r.data.slice(0,limit).filter(i=>canVisit(i.section));el('Status').textContent=items.length?`Показано: ${items.length} · Непрочитанных: ${count.count||0}`:'Нет уведомлений по выбранным фильтрам.';el('List').replaceChildren();el('More').hidden=r.data.length<=limit||limit>=900;if(limit>=900&&r.data.length>limit)el('Status').textContent+=' · Уточните фильтр для более старых записей.';el('All').disabled=!count.count;
    function render(item){const card=document.createElement('article');card.className='notice293Item'+(item.read_at?'':' unread');const title=document.createElement('strong');title.textContent=labels[item.section]+(item.read_at?'':' · Новое');const msg=document.createElement('span');msg.textContent=item.message;const time=document.createElement('small');time.textContent=new Date(item.created_at).toLocaleString('ru-RU');const actions=document.createElement('div');actions.className='notice293Actions';const button=(text,fn)=>{const b=document.createElement('button');b.type='button';b.className='secondary-button';b.textContent=text;b.onclick=fn;return b;};actions.append(button('Открыть раздел',async()=>{if(busy||!allowed()||currentSession.user.id!==uid||!canVisit(item.section))return;if(!item.read_at&&!await mark(uid,item.id,new Date().toISOString(),item.section))return;if(allowed()&&currentSession.user.id===uid&&canVisit(item.section)){dialog.close();navigate(item.section);refresh();}}),button(item.read_at?'Отметить непрочитанным':'Прочитано',async()=>{if(await mark(uid,item.id,item.read_at?null:new Date().toISOString(),item.section))refresh();}));card.append(title,msg,time,actions);el('List').append(card);}
    if(el('Group').checked){for(const s of visible){const group=items.filter(i=>i.section===s);if(!group.length)continue;const h=document.createElement('h3');h.textContent=labels[s];el('List').append(h);group.forEach(render);}}else items.forEach(render);
   }catch(e){if(valid()&&dialog.open)el('Status').textContent='Ошибка загрузки: '+e.message;}
  }
  el('Bell').onclick=()=>{if(!allowed()||dialog.open)return;limit=30;el('Status').textContent='Загрузка…';dialog.showModal();refresh();};
- el('Close').onclick=()=>dialog.close();el('More').onclick=()=>{limit+=30;refresh();};
+ el('Close').onclick=()=>dialog.close();el('More').onclick=()=>{limit=Math.min(900,limit+30);refresh();};
  for(const id of ['Filter','Section','Group'])el(id).onchange=()=>{limit=30;el('List').replaceChildren();el('More').hidden=true;el('Status').textContent='Загрузка…';refresh();};
  el('All').onclick=async()=>{if(!allowed()||busy)return;if(await mark(currentSession.user.id,null,new Date().toISOString()))refresh();};
  document.addEventListener('household-access-change',()=>{reset();if(allowed())refresh();});window.notice293Refresh=refresh;reset();if(allowed())refresh();

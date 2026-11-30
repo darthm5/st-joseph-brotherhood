@@ -235,6 +235,7 @@ function navigate(page,sub='',replace=false) {
 
 function renderAuthState(session) {
   const previousUserId = currentSession?.user?.id;
+  if(previousUserId !== (session?.user?.id || null)) draftAuthReset();
   currentSession = session;
   if (!accessInitialized || previousUserId !== (session?.user?.id || null)) {
     accessInitialized = true;
@@ -1255,7 +1256,7 @@ function workOpenPanel(id) {
   for(const panel of document.querySelectorAll('.work-panel'))panel.hidden=panel.id!==workPanel;
   // Показываем основную доску только когда дополнительные панели закрыты.
   workEl('workBoardPanel').hidden=Boolean(workPanel);
-  if(workPanel==='workCreatePanel'){workLoadCatalog();workSyncForm();}
+  if(workPanel==='workCreatePanel'){const f=workEl('workCreatePanel');f.reset();workSection='materials';workSyncForm();draftOpen(f,'new');workLoadCatalog();}
   for(const [id,value] of [['workTabPublic','public']]){const b=workEl(id),active=!workPanel&&workTab===value;b.classList.toggle('active',active);b.setAttribute('aria-selected',String(active));}
   for(const button of document.querySelectorAll('[data-work-panel]')){
     const expanded=button.dataset.workPanel===workPanel;
@@ -1285,7 +1286,7 @@ function workUpdateItems(){const select=workEl('workItem'),old=select.value,term
 function workDraft(){const action=workEl('workActionType').value,item=workCatalog.find(x=>x.id===workEl('workItem').value),qty=workEl('workQty').value;return {action,item,qty,title:action+': '+(workResource()?(item?.name||'Выберите предмет')+' × '+qty:workEl('workCustom').value.trim())};}
 function workPreview(){const d=workDraft(),box=workEl('workPreview');box.replaceChildren(workNode('small','Предварительный вид поручения'));const line=workNode('div',null,'work-item-line');line.append(workPicture(d.item?.name||''));const text=workNode('div');text.append(workNode('strong',d.title),workNode('small','Награда: '+workEl('workCreatePanel').elements.reward_amount.value+' гр.'));line.append(text);box.append(line);}
 function workSyncForm(){const resource=workResource(),personal=workEl('workCreateType').value==='personal';for(const [id,visible] of [['workResourceFields',resource],['workQtyLabel',resource],['workCustomLabel',!resource],['workAssigneeLabel',personal]])workEl(id).hidden=!visible;for(const [id,enabled] of [['workItem',resource],['workQty',resource],['workCustom',!resource],['workAssignee',personal]]){workEl(id).disabled=!enabled;workEl(id).required=enabled;}for(const [id,value] of [['workTypeChoice',workEl('workCreateType').value],['workSectionChoice',workSection]])for(const b of workEl(id).querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.value===value));workPreview();}
-async function workLoadCatalog(){try{workCatalog=(await storeAllRows('storage_items','id,name,section,category','name')).filter(i=>!marketOnlyItem(i));workUpdateItems();}catch(e){showToast('Не удалось загрузить каталог: '+e.message);}}
+async function workLoadCatalog(){try{workCatalog=(await storeAllRows('storage_items','id,name,section,category','name')).filter(i=>!marketOnlyItem(i));workUpdateItems();draftWorkOptions();}catch(e){showToast('Не удалось загрузить каталог: '+e.message);}}
 function workDetailCard(parent,task,kind='board') {
   const card=workNode('article',null,'work-card');
   const top=workNode('div',null,'work-card-top');
@@ -1384,7 +1385,7 @@ async function loadWork() {
     const assignee=workEl('workAssignee');assignee.replaceChildren(new Option('Выберите участника',''));
     for(const p of people.filter(p=>p.membership_status==='approved').sort((a,b)=>(workPeople.get(a.id)||'').localeCompare(workPeople.get(b.id)||'','ru')))
       assignee.add(new Option(workPeople.get(p.id),p.id));
-    workRender();
+    draftWorkOptions();workRender();
     workEl('workNotice').textContent='';
   }catch(err){if(token===workLoadToken)workEl('workNotice').textContent='Ошибка загрузки поручений: '+err.message;}
 }
@@ -1422,8 +1423,9 @@ workEl('workCreatePanel').addEventListener('submit',async event=>{
   const deadline=f.elements.namedItem('deadline').value;
   const draft=workDraft();if(workResource()&&(!draft.item||!Number.isSafeInteger(Number(draft.qty))||Number(draft.qty)<1))return showToast('Выберите предмет и количество.');if(draft.title.length>150)return showToast('Название слишком длинное.');
   const args={p_title:draft.title,p_description:f.elements.namedItem('description').value.trim(),p_category:draft.action,p_task_type:f.elements.namedItem('task_type').value,p_reward_amount:amount,p_assigned_to:f.elements.namedItem('assigned_to').value||null,p_deadline:deadline?new Date(deadline).toISOString():null};
-  workBusy=true;
-  try{const {error}=await supabaseClient.rpc('work_create_task',args);if(error)throw error;f.reset();workSection='materials';workUpdateItems();workSyncForm();workOpenPanel('workCreatePanel');showToast('Поручение создано');await loadWork();}
+  const draftTicket=draftSubmission(f);
+ workBusy=true;
+  try{const {error}=await supabaseClient.rpc('work_create_task',args);if(error)throw error;draftComplete(draftTicket);f.reset();workSection='materials';workUpdateItems();workSyncForm();workOpenPanel('workCreatePanel');showToast('Поручение создано');await loadWork();}
   catch(err){showToast('Ошибка: '+err.message);}finally{workBusy=false;}
 });
 workEl('workReportClose').onclick=()=>workOpenPanel('workReportPanel');
@@ -1778,7 +1780,7 @@ function libEdit(id=null){
  f.elements.namedItem('is_pinned').checked=!!d?.is_pinned;
  libEl('libraryEditorHeading').textContent=d?'Редактирование статьи':'Новая статья';
  libEl('librarySaveButton').textContent=d?'Сохранить изменения':'Опубликовать';
- libShow('editor');
+ libShow('editor');draftOpen(f,libEditing||'new:'+libCategory);
 }
 async function loadLibrary(){
  if(!supabaseClient||!currentSession?.user||!['approved','admin'].includes(accessState.mode))return;
@@ -1814,8 +1816,9 @@ libEl('libraryEditor').addEventListener('submit',async event=>{
  if(!args.p_title||!args.p_body)return showToast('Заполните название и содержание.');
  if(libEditing)args.p_document_id=libEditing;
 
+ const draftTicket=draftSubmission(f);
  const ok=await libRpc(libEditing?'guild_article_update':'guild_article_create',args,libEditing?'Документ обновлён':'Документ опубликован');
- if(ok){libEditing=null;f.reset();libOpenCategory(args.p_category);}
+ if(ok){draftComplete(draftTicket);libEditing=null;f.reset();libOpenCategory(args.p_category);}
 });
 
 
@@ -1881,7 +1884,7 @@ function chronEdit(id=null){
  const rec=id?chronRecords.find(r=>r.id===id):null;chronEditing=rec?.id||null;
  const form=chronEl('chronEditor');form.reset();
  for(const name of ['title','event_date','summary','body','image_url'])form.elements.namedItem(name).value=rec?.[name]||'';
- chronEl('chronEditorTitle').textContent=(rec?'Редактирование записи':'Новая запись')+' · '+(chronKind==='lore'?'Лор':'Летопись братства');chronShow('editor');
+ chronEl('chronEditorTitle').textContent=(rec?'Редактирование записи':'Новая запись')+' · '+(chronKind==='lore'?'Лор':'Летопись братства');chronShow('editor');draftOpen(form,chronEditing||'new:'+chronKind);
 }
 async function loadChronicle(){
  if(!supabaseClient||!currentSession?.user||!['admin','approved'].includes(accessState.mode))return;
@@ -1911,8 +1914,9 @@ chronEl('chronEditor').addEventListener('submit',async e=>{
  const args={p_kind:chronKind,p_title:f.elements.namedItem('title').value.trim(),p_event_date:f.elements.namedItem('event_date').value,p_summary:f.elements.namedItem('summary').value.trim(),p_body:f.elements.namedItem('body').value.trim(),p_image_url:f.elements.namedItem('image_url').value.trim()||null};
  if(!args.p_title||!args.p_event_date||!args.p_body){showToast('Укажите название, дату и историю.');return;}
  if(chronEditing)args.p_id=chronEditing;
+ const draftTicket=draftSubmission(f);
  const ok=await chronRpc(chronEditing?'guild_chronicle_update_v2852':'guild_chronicle_create_v2852',args,chronEditing?'Запись обновлена':'Событие внесено в летопись');
- if(ok){chronEditing=null;f.reset();chronShow('timeline');}
+ if(ok){draftComplete(draftTicket);chronEditing=null;f.reset();chronShow('timeline');}
 });
 
 
@@ -2130,7 +2134,7 @@ function decreeEdit(id=null){
  f.elements.namedItem('title').value=d?.title||'';
  f.elements.namedItem('body').value=d?.body||'';
  decreeEl('decreeEditorTitle').textContent=d?'Изменить указ':'Издать указ';
- decreeEl('decreeSave').textContent=d?'Сохранить изменения':'Издать указ';decreeShow('editor');
+ decreeEl('decreeSave').textContent=d?'Сохранить изменения':'Издать указ';decreeShow('editor');draftOpen(f,decreeEditing||'new');
 }
 async function loadDecrees(){
  if(!supabaseClient||!currentSession?.user||!['admin','approved'].includes(accessState.mode))return;
@@ -2186,8 +2190,9 @@ decreeEl('decreeEditor').addEventListener('submit',async e=>{
  if(!Number.isInteger(year)||year<1300||year>2200||!args.p_title||!args.p_body)return showToast('Проверьте поля указа.');
  if(args.p_issued_on.slice(0,4)!==String(year))return showToast('Игровой год должен совпадать с годом даты издания.');
  if(decreeEditing)args.p_decree_id=decreeEditing;
+ const draftTicket=draftSubmission(f);
  const ok=await decreeRpc(decreeEditing?'guild_decree_update':'guild_decree_create',args,decreeEditing?'Указ обновлён':'Указ издан');
- if(ok){decreeEditing=null;f.reset();decreeShow('board');}
+ if(ok){draftComplete(draftTicket);decreeEditing=null;f.reset();decreeShow('board');}
 });
 
 
@@ -2286,7 +2291,7 @@ async function petitionRpc(fn,args,message){
 }
 petitionEl('petitionMine').addEventListener('click',()=>{petitionFilter='mine';petitionShow('board');loadPetitions();});
 petitionEl('petitionLeadership').addEventListener('click',()=>{if(!petitionCanReview)return;petitionFilter='all';petitionShow('board');loadPetitions();});
-petitionEl('petitionCreate').addEventListener('click',()=>{petitionEl('petitionEditor').reset();petitionShow('editor');});
+petitionEl('petitionCreate').addEventListener('click',()=>{petitionEl('petitionEditor').reset();petitionShow('editor');draftOpen(petitionEl('petitionEditor'),'new');});
 petitionEl('petitionBack').addEventListener('click',()=>petitionShow('board'));
 petitionEl('petitionCancel').addEventListener('click',()=>petitionShow('board'));
 petitionEl('petitionRefresh').addEventListener('click',loadPetitions);
@@ -2296,7 +2301,8 @@ petitionEl('petitionEditor').addEventListener('submit',async e=>{
  const f=e.currentTarget;
  const args={p_category:f.elements.namedItem('category').value,p_title:f.elements.namedItem('title').value.trim(),p_body:f.elements.namedItem('body').value.trim()};
  if(args.p_title.length<3||args.p_body.length<5)return showToast('Заполните заголовок и текст.');
- if(await petitionRpc('guild_petition_submit',args,'Прошение подано')){petitionFilter='mine';petitionShow('board');loadPetitions();}
+ const draftTicket=draftSubmission(f);
+ if(await petitionRpc('guild_petition_submit',args,'Прошение подано')){draftComplete(draftTicket);f.reset();petitionFilter='mine';petitionShow('board');loadPetitions();}
 });
 petitionEl('petitionResolution').addEventListener('submit',async e=>{
  e.preventDefault();if(!petitionCanReview||!petitionSelected||petitionBusy)return;
@@ -2701,7 +2707,7 @@ function galDialog(title){const d=galEl('galleryDialog');d.replaceChildren();con
 async function galRead(r){const d=galDialog(r.title||'Снимок');const img=libNode('img');img.alt=r.title||'Снимок';d.append(img,libNode('p',r.description||'Без описания'));d.append(libNode('small','Автор: '+galAuthor(r.author_id)+' · '+new Date(r.created_at).toLocaleDateString('ru-RU')));const tags=libNode('div',null,'gallery-tags');for(const t of r.tags)tags.append(galButton('#'+t,()=>{galSelected=new Set([t]);galRender();d.close();}));d.append(tags);const actions=libNode('div',null,'treasury-actions');d.append(actions);if(r.author_id===currentSession?.user?.id||accessState.mode==='admin'){actions.append(galButton('Редактировать',()=>galEdit(r)),galButton('Удалить',async()=>{if(galBusy||!confirm('Удалить снимок?'))return;galBusy=true;try{const {error}=await supabaseClient.from('guild_gallery').delete().eq('id',r.id);if(error)throw error;if(r.image_path){const result=await supabaseClient.storage.from(galBucket).remove([r.image_path,r.thumb_path]);if(result.error)showToast('Запись удалена, файл требует очистки: '+result.error.message);}d.close();await galLoad();}catch(e){showToast(e.message);}finally{galBusy=false;}}));}let url=galSafeUrl(r.image_url);if(!url&&r.image_path){const {data,error}=await supabaseClient.storage.from(galBucket).createSignedUrl(r.image_path,3600);if(!error)url=data.signedUrl;}if(!url){d.append(libNode('p','Не удалось открыть изображение'));return;}img.referrerPolicy='no-referrer';img.src=url;img.onerror=()=>{img.removeAttribute('src');img.alt='Изображение недоступно';};const link=libNode('a','Открыть изображение','secondary-button');link.href=url;link.target='_blank';link.rel='noopener noreferrer';actions.prepend(link);}
 function galEdit(r=null){const d=galDialog(r?'Редактировать снимок':'Добавить в галерею');const f=libNode('form');d.append(f);const field=(name,el)=>{const l=libNode('label',name);l.append(el);f.append(l);return el;};const url=field('Прямая HTTPS-ссылка на изображение',libNode('input'));url.type='url';url.maxLength=2048;url.placeholder='https://…/image.png';url.value=r?.image_url||'';url.required=!r||!!r.image_url;const hint=libNode('small','Вставьте прямую ссылку на JPG, PNG или WEBP, а не страницу фотохостинга.','store-muted');f.append(hint);const preview=libNode('img');preview.hidden=true;preview.referrerPolicy='no-referrer';preview.alt='Предпросмотр';f.append(preview);const check=galButton('Проверить изображение',()=>{const v=galSafeUrl(url.value.trim());if(!v){hint.textContent='Нужна действительная HTTPS-ссылка.';return;}preview.hidden=false;preview.onload=()=>{hint.textContent='Изображение доступно.';};preview.onerror=()=>{preview.hidden=true;hint.textContent='Изображение недоступно. Проверьте прямую ссылку.';};preview.src=v;});f.append(check);const title=field('Название (необязательно)',libNode('input'));title.maxLength=160;title.value=r?.title||'';const desc=field('Описание (необязательно)',libNode('textarea'));desc.rows=3;desc.maxLength=1000;desc.value=r?.description||'';const tags=field('Хештеги (через пробел или запятую)',libNode('input'));tags.value=(r?.tags||[]).map(t=>'#'+t).join(' ');tags.maxLength=900;const suggestions=libNode('div',null,'gallery-tags');for(const [t,n] of galCounts().slice(0,30))suggestions.append(galButton('#'+t+' · '+n,()=>{tags.value=galTags(tags.value+' '+t).map(x=>'#'+x).join(' ');}));f.append(suggestions);const submit=libNode('button',r?'Сохранить':'Опубликовать','primary-button');submit.type='submit';f.append(submit);f.addEventListener('submit',async e=>{e.preventDefault();if(galBusy)return;galBusy=true;submit.disabled=true;try{const uid=currentSession.user.id;const raw=url.value.trim(),v=galSafeUrl(raw);if((raw&&!v)||(!r&&!v))throw Error('Укажите действительную HTTPS-ссылку');const payload={title:title.value.trim(),description:desc.value.trim(),tags:galTags(tags.value)};if(v)payload.image_url=v;if(r){const {error}=await supabaseClient.from('guild_gallery').update(payload).eq('id',r.id);if(error)throw error;}else{const {error}=await supabaseClient.from('guild_gallery').insert({...payload,author_id:uid});if(error)throw error;}d.close();await galLoad();}catch(e){showToast('Ошибка: '+e.message);}finally{galBusy=false;submit.disabled=false;}});}
 galEl('galleryOpen').addEventListener('click',()=>{galRows=[];galAuthors.clear();galAuthorOptions();galUrls.clear();galSelected.clear();galEl('gallerySearch').value='';libShow('gallery');galRender();galLoad();});galEl('galleryBack').addEventListener('click',()=>{++galSeq;libHome();});galEl('galleryAdd').addEventListener('click',()=>galEdit());galEl('gallerySearch').addEventListener('input',galRender);galEl('galleryAuthor').addEventListener('change',galRender);
-for(const [label,pre,post] of [['Жирный','**','**'],['Заголовок','## ',''],['Список','- ',''],['Ссылка','[','](https://)']])libEl('libFormat').append(galButton(label,()=>{const t=libEl('libraryEditor').elements.namedItem('body');const a=t.selectionStart,b=t.selectionEnd;t.setRangeText(pre+(t.value.slice(a,b)||'текст')+post,a,b,'end');t.focus();}));
+for(const [label,pre,post] of [['Жирный','**','**'],['Заголовок','## ',''],['Список','- ',''],['Ссылка','[','](https://)']])libEl('libFormat').append(galButton(label,()=>{const t=libEl('libraryEditor').elements.namedItem('body');const a=t.selectionStart,b=t.selectionEnd;t.setRangeText(pre+(t.value.slice(a,b)||'текст')+post,a,b,'end');t.focus();t.dispatchEvent(new Event('input',{bubbles:true}));}));
 
 // Unified image uploads v2.8.5.2.1. Existing URL fields remain compatible.
 const mediaBucket='brotherhood-media';
@@ -2722,7 +2728,7 @@ function mediaField(form,name,avatar=false){
  pick.addEventListener('change',()=>{const f=pick.files[0];if(f)run(async()=>f);});form.addEventListener('submit',e=>{if(busy){e.preventDefault();e.stopImmediatePropagation();}},true);new MutationObserver(sync).observe(field,{attributes:true,attributeFilter:['value']});new MutationObserver(sync).observe(form,{attributes:true,attributeFilter:['hidden']});form.addEventListener('reset',()=>queueMicrotask(sync));sync();
 }
 mediaField(profileForm,'character_photo_url',true);mediaField(chronEl('chronEditor'),'image_url');mediaField(awardEl('awardTypeForm'),'image_url');
-function mediaInline(form,host){const t=form.elements.namedItem('body');const pick=document.createElement('input');pick.type='file';pick.accept='image/jpeg,image/png,image/webp';pick.hidden=true;const button=galButton('Загрузить изображение',()=>pick.click());host.append(button,pick);pick.addEventListener('change',async()=>{const file=pick.files[0];if(!file)return;const a=t.selectionStart,b=t.selectionEnd;button.disabled=true;const buttons=[...form.querySelectorAll('button[type=submit]')].filter(x=>!x.disabled);buttons.forEach(x=>x.disabled=true);try{const url=await mediaUpload(file);t.setRangeText('\n![Иллюстрация]('+url+')\n',a,b,'end');showToast('Изображение загружено. Сохраните запись.');}catch(e){showToast('Ошибка: '+e.message);}finally{button.disabled=false;buttons.forEach(x=>x.disabled=false);pick.value='';}});}
+function mediaInline(form,host){const t=form.elements.namedItem('body');const pick=document.createElement('input');pick.type='file';pick.accept='image/jpeg,image/png,image/webp';pick.hidden=true;const button=galButton('Загрузить изображение',()=>pick.click());host.append(button,pick);pick.addEventListener('change',async()=>{const file=pick.files[0];if(!file)return;const a=t.selectionStart,b=t.selectionEnd;button.disabled=true;const buttons=[...form.querySelectorAll('button[type=submit]')].filter(x=>!x.disabled);buttons.forEach(x=>x.disabled=true);try{const url=await mediaUpload(file);t.setRangeText('\n![Иллюстрация]('+url+')\n',a,b,'end');t.dispatchEvent(new Event('input',{bubbles:true}));showToast('Изображение загружено. Сохраните запись.');}catch(e){showToast('Ошибка: '+e.message);}finally{button.disabled=false;buttons.forEach(x=>x.disabled=false);pick.value='';}});}
 mediaInline(libEl('libraryEditor'),libEl('libFormat'));const chronBody=chronEl('chronEditor').elements.namedItem('body');const chronTools=document.createElement('div');chronBody.after(chronTools);mediaInline(chronEl('chronEditor'),chronTools);
 
 // Property registry v2.8.6
@@ -2952,3 +2958,20 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
 gm('guildMapViewport').addEventListener('wheel',()=>uiPrefsCapture(),{passive:true});
 gm('guildMapViewport').addEventListener('scroll',()=>{if(uiPrefsPage==='map')uiPrefsCapture();},{passive:true});
 for(const page of Object.keys(uiPrefsFields)){const host=document.querySelector('#page-'+(page==='info'?'info':page)+' .page-title-block');if(!host)continue;const b=document.createElement('button');b.type='button';b.className='secondary-button ui-prefs-reset';b.textContent='Сбросить фильтры';b.onclick=()=>{uiPrefsScope();delete uiPrefsData[page];uiPrefsSave();const route=readRoute();navigate(page,route.page===page?route.sub:'',true);};host.append(b);}
+
+// v2.9.7.5 — local, account- and record-scoped drafts.
+const draftForms={libraryEditor:'info',chronEditor:'chronicle',decreeEditor:'ratusha',petitionEditor:'ratusha',workCreatePanel:'work'};
+const draftStates=new Map();
+function draftAllowed(f){return !!currentSession?.user?.id && ['approved','admin'].includes(accessState.mode)&&canVisit(draftForms[f.id])&&(f.id==='petitionEditor'||(f.id==='decreeEditor'?decreeCanIssue:accessState.mode==='admin'));}
+function draftFields(f){return [...f.elements].filter(e=>e.matches('input,textarea,select')&&!['file','password','submit','button'].includes(e.type)&&(e.name||e.id));}
+function draftValues(f){const values={};for(const e of draftFields(f))values[e.name||e.id]=e.type==='checkbox'?e.checked:e.value;if(f.id==='workCreatePanel')values._section=workSection;return values;}
+function draftRead(key){try{return JSON.parse(localStorage.getItem(key)||'null');}catch{return null;}}
+function draftApply(f,v){for(const e of draftFields(f)){const x=v[e.name||e.id];if(e.type==='checkbox'){if(typeof x==='boolean')e.checked=x;}else if(typeof x==='string'&&(!e.options||[...e.options].some(o=>o.value===x)))e.value=x;}if(f.id==='workCreatePanel'){workSection=v._section==='products'?'products':'materials';workUpdateItems();if([...workEl('workItem').options].some(o=>o.value===v.workItem))workEl('workItem').value=v.workItem;workSyncForm();}}
+function draftStatus(f,text){f.querySelector('.draft-status').textContent=text;}
+function draftOpen(f,context){if(!draftAllowed(f))return;const uid=currentSession.user.id,key='guild-draft-v1:'+uid+':'+f.id+':'+context;const base=draftValues(f),saved=draftRead(key);const st={uid,key,base,pending:{}};draftStates.set(f,st);if(saved?.values){draftApply(f,saved.values);if(f.id==='workCreatePanel')for(const k of ['workItem','assigned_to'])if(saved.values[k]&&!draftValues(f)[k])st.pending[k]=saved.values[k];}draftStatus(f,saved?.values?'Черновик восстановлен':'Черновик сохраняется автоматически на этом устройстве');}
+function draftCapture(f){const st=draftStates.get(f);if(!st||st.uid!==currentSession?.user?.id||!draftAllowed(f)||f.hidden||!f.closest('.active-page'))return;const values={...draftValues(f),...st.pending};try{if(JSON.stringify(values)===JSON.stringify(st.base)){localStorage.removeItem(st.key);draftStatus(f,'Нет несохранённых изменений');}else{localStorage.setItem(st.key,JSON.stringify({values,at:Date.now()}));draftStatus(f,'Черновик сохранён · '+new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}));}}catch{draftStatus(f,'Не удалось сохранить черновик: хранилище недоступно или заполнено');}}
+function draftWorkOptions(){const f=workEl('workCreatePanel'),st=draftStates.get(f);if(!st||st.uid!==currentSession?.user?.id)return;for(const k of ['workItem','assigned_to']){const e=k==='workItem'?workEl(k):workEl('workAssignee');if(st.pending[k]&&[...e.options].some(o=>o.value===st.pending[k])){e.value=st.pending[k];delete st.pending[k];}}workPreview();}
+function draftSubmission(f){draftCapture(f);const st=draftStates.get(f);return st?{f,st,raw:draftRead(st.key)}:null;}
+function draftComplete(ticket){if(!ticket)return;const {f,st,raw}=ticket;try{if(JSON.stringify(draftRead(st.key))===JSON.stringify(raw))localStorage.removeItem(st.key);}catch{}if(draftStates.get(f)===st){draftStates.delete(f);draftStatus(f,'Черновик опубликован');}}
+function draftAuthReset(){for(const [f] of draftStates){f.reset();f.hidden=true;draftStatus(f,'');}draftStates.clear();}
+for(const id of Object.keys(draftForms)){const f=document.getElementById(id),bar=document.createElement('div'),status=document.createElement('small'),clear=document.createElement('button');bar.className='draft-bar';status.className='draft-status';status.setAttribute('role','status');clear.type='button';clear.className='secondary-button';clear.textContent='Удалить черновик';bar.append(status,clear);f.querySelector('h2').after(bar);clear.onclick=()=>{const st=draftStates.get(f);if(!st||!draftAllowed(f)||st.uid!==currentSession?.user?.id||!confirm('Удалить черновик и вернуть исходные значения?'))return;try{localStorage.removeItem(st.key);}catch{draftStatus(f,'Не удалось удалить черновик');return;}st.pending={};draftApply(f,st.base);draftStatus(f,'Черновик удалён');};for(const type of ['input','change'])f.addEventListener(type,e=>{const st=draftStates.get(f);if(st)delete st.pending[e.target.name||e.target.id];draftCapture(f);});f.addEventListener('click',e=>{if(e.target.closest('#workTypeChoice,#workSectionChoice')){const st=draftStates.get(f);if(st)delete st.pending.workItem;draftCapture(f);}});}

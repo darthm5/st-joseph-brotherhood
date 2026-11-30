@@ -1,0 +1,17 @@
+/* Shared interface tokens; section-specific layouts and calculator remain intact. */
+:root{--ui-ink:#493421;--ui-border:#ae905a;--ui-paper:#f6ead1;--ui-wine:#783831;--ui-radius:5px;--ui-gap:8px}
+.site-shell .page :is(.primary-button,.secondary-button),body>dialog :is(.primary-button,.secondary-button){min-height:36px;border-radius:var(--ui-radius);line-height:1.35;padding:8px 13px;font-weight:600;box-sizing:border-box;transition:background-color .15s,border-color .15s,box-shadow .15s}
+.site-shell .page :is(.primary-button,.secondary-button):disabled,body>dialog button:disabled{opacity:.55;cursor:not-allowed}
+.site-shell .page :is(button,input,select,textarea):focus-visible,body>dialog :is(button,input,select,textarea):focus-visible{outline:2px solid #95652c;outline-offset:2px}
+.site-shell .page :is(.treasury-actions,.ratusha-actions,.store-actions,.property-actions,.chron-actions,.market-editor-actions,.work-result-actions,.profile-actions){gap:var(--ui-gap);flex-wrap:wrap;align-items:center}
+.site-shell .page :is(.market-filters,.work283-filters,.hall-filters,.ratusha-filters,.chron-filters,.members-tools,.tr-filter,.gallery-filters) :is(input:not([type=checkbox]):not([type=radio]),select){min-height:36px;border-radius:var(--ui-radius);border-color:var(--ui-border);box-sizing:border-box;max-width:100%}
+.site-shell .page :is(.market-table-wrap,.tablebox){overflow-x:auto;max-width:100%;overscroll-behavior-x:contain}
+.site-shell .page :is(.market-table-wrap,.tablebox) th{font-weight:600;vertical-align:middle}
+.site-shell .page :is(.market-table-wrap,.tablebox) td{vertical-align:middle}
+.site-shell .page :is(.member-photo,.member-photo-fallback,.cal-avatar,.tr-avatar){border-radius:var(--ui-radius);object-fit:cover;flex-shrink:0}
+body>dialog, .site-shell dialog{border:1px solid var(--ui-border);border-radius:8px;color:var(--ui-ink);box-shadow:0 12px 40px #21160d66;max-width:calc(100vw - 24px);max-height:85dvh;box-sizing:border-box;overflow:auto;overscroll-behavior:contain}
+body>dialog::backdrop,.site-shell dialog::backdrop{background:#21160da6}
+.toast{font-size:14px;line-height:1.45;border-radius:6px;border-left:4px solid #b39150;z-index:1000;max-width:min(420px,calc(100vw - 32px));overflow-wrap:anywhere}
+.toast[data-kind=success]{border-left-color:#8ba36b}.toast[data-kind=error]{border-left-color:#d77d6e}
+@media(max-width:700px){.site-shell .page :is(.primary-button,.secondary-button),body>dialog :is(.primary-button,.secondary-button){min-height:44px}.toast{right:12px;bottom:calc(12px + env(safe-area-inset-bottom));max-width:calc(100vw - 24px)} }
+@media(prefers-reduced-motion:reduce){.toast,.site-shell .page :is(.primary-button,.secondary-button){transition:none}}

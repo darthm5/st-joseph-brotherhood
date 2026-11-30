@@ -149,6 +149,8 @@ let adminLoadSequence = 0;
 
 function showToast(message) {
   toast.textContent = message;
+  const notice = String(message || "");
+  toast.dataset.kind = /^(ошибка|не удалось|не получилось)/i.test(notice) ? "error" : /успешно|сохранен[оаы]?|сохранён|одобрен|выполнено|добавлен|опубликован/i.test(notice) ? "success" : "info";
   toast.classList.add("show");
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => toast.classList.remove("show"), 4200);

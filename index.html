@@ -22,7 +22,7 @@
 <link rel="stylesheet" href="theme/map.css?v=2853">
 <link rel="stylesheet" href="theme/property.css?v=2861">
 <link rel="stylesheet" href="theme/shop.css?v=2871">
-<link rel="stylesheet" href="theme/notifications.css?v=293">
+<link rel="stylesheet" href="theme/notifications.css?v=2976">
 <link rel="icon" type="image/svg+xml" href="theme/brotherhood-favicon.svg">
 <link rel="alternate icon" href="theme/brotherhood-favicon.ico">
 <link rel="stylesheet" href="theme/mobile.css?v=295">
@@ -70,7 +70,7 @@
       <div class="sidebar-bottom">
         <div class="motto">LABOR ET FIDES</div>
         <div class="motto-translation">Труд и вера</div>
-        <div class="sidebar-version">Резиденция · версия 2.9.7.5</div>
+        <div class="sidebar-version">Резиденция · версия 2.9.7.6</div>
       </div>
     </aside>
 
@@ -680,8 +680,8 @@
   c.addEventListener('click',()=>{writeRoute('crafts','calculator');area.hidden=true;calc.hidden=false;document.querySelector('#page-crafts .page-title-block').hidden=true;c.classList.add('craft-switch-active');d.classList.remove('craft-switch-active')});})();
   </script>
   <script src="crafting/lazy-loader.js?v=2972"></script>
-<dialog id="notice293Dialog" class="notice293"><h2>Уведомления братства</h2><div class="notice293Actions"><button id="notice293All" class="secondary-button">Все прочитаны</button><button id="notice293Close" class="secondary-button">Закрыть</button></div><p id="notice293Status" role="status"></p><div id="notice293List"></div><button id="notice293More" class="secondary-button" hidden>Показать ещё</button></dialog>
-<script src="notifications.js?v=293"></script>
+<dialog id="notice293Dialog" class="notice293"><h2>Уведомления братства</h2><div class="notice293Actions"><button id="notice293All" class="secondary-button">Все прочитаны</button><button id="notice293Close" class="secondary-button">Закрыть</button></div><div class="notice293Filters"><label>Статус <select id="notice293Filter"><option value="all">Все</option><option value="unread">Непрочитанные</option><option value="read">Прочитанные</option></select></label><label>Раздел <select id="notice293Section"><option value="all">Все разделы</option></select></label><label><input type="checkbox" id="notice293Group"> Группировать по разделам</label></div><p id="notice293Status" role="status"></p><div id="notice293List"></div><button id="notice293More" class="secondary-button" hidden>Показать ещё</button></dialog>
+<script src="notifications.js?v=2976"></script>
 <dialog id="globalSearchDialog" class="global-search"><div class="gs-head"><h2>Поиск по братству</h2><button type="button" id="globalSearchClose" class="secondary-button" aria-label="Закрыть">×</button></div><input id="globalSearchInput" type="search" placeholder="Имя, предмет, рецепт, событие…" autocomplete="off" aria-label="Поиск по братству"><p id="globalSearchStatus" role="status">Введите не менее двух символов.</p><div id="globalSearchResults"></div></dialog>
 <script src="global-search.js?v=2972"></script>
 </body>

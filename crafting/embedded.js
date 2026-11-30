@@ -1906,12 +1906,12 @@ window.CRAFT_BRIDGE={ALLK,NAME,MAT,stockKeys:()=>showAll ? ALLK : secKeys(),tree
  function setGuildStock(){window.FAC_STOCK=Object.fromEntries(ALLK.map(k=>[k,getQty(k)]))}
  async function load(){
    if(!householdAllowed()||!supabaseClient||!currentSession?.user){label('Войди в аккаунт участника братства.');return}
-   refresh.disabled=true;label('Загружаю остатки кладовой…');
+   refresh.disabled=true;label('');
    try{
      const uid=currentSession.user.id;const [items,totals]=await Promise.all([storeAllRows('storage_items','id,name,section,category,unit','name'),loadStorageTotals2913()]);
      if(!householdAllowed()||currentSession?.user?.id!==uid)return;
-     catalog=items;balance=new Map(items.map(i=>[i.id,totals.get(i.id)||0]));
-     loaded=true;setGuildStock();renderGuild();if(window.SRC_FAC)renderOrder();label('Остатки обновлены из кладовой. Данные доступны только для просмотра.');
+     catalog=items.filter(i=>!marketOnlyItem(i));balance=new Map(catalog.map(i=>[i.id,totals.get(i.id)||0]));
+     loaded=true;setGuildStock();renderGuild();if(window.SRC_FAC)renderOrder();label('');
    }catch(e){label('Не удалось загрузить кладовую: '+e.message)}finally{refresh.disabled=false}
  }
  document.addEventListener('household-access-change',()=>{if(!householdAllowed()){catalog=[];balance.clear();loaded=false;window.FAC_STOCK={};window.SRC_FAC=false;list.replaceChildren();const r=document.querySelector('input[name=craftStockSource][value=personal]');if(r){r.checked=true;r.dispatchEvent(new Event('change'));}}});

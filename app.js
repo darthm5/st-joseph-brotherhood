@@ -382,7 +382,7 @@ async function loadProfile() {
   document.getElementById("personalCabinet").hidden = true;
   profileNotice.hidden = !!user;
   if (!user || !supabaseClient) return;
-  profileMessage.textContent = "Загружаем анкету…";
+  profileMessage.textContent = "";
   const { data, error } = await supabaseClient.from("profiles")
     .select("discord_username,character_first_name,character_last_name,character_age,profession,crafts,jobs,masteries,about,character_photo_url,membership_status,game_rank,created_at")
     .eq("id", user.id).maybeSingle();
@@ -592,7 +592,7 @@ async function loadMembers() {
     membersMessage.textContent = "Для просмотра реестра войдите через Discord.";
     return;
   }
-  membersMessage.textContent = "Загружаем реестр участников…";
+  membersMessage.textContent = "";
   const { data, error } = await supabaseClient.from("profiles")
     .select("id,character_first_name,character_last_name,character_age,profession,crafts,jobs,masteries,about,character_photo_url,membership_status,game_rank")
     .order("created_at", {ascending:true});
@@ -653,7 +653,7 @@ async function loadAdminPanel() {
       adminNotice.textContent = "Доступ разрешён только администрации братства.";
       return;
     }
-    adminNotice.textContent = "Загружаем участников…";
+    adminNotice.textContent = "";
     const {data, error} = await supabaseClient.from("profiles")
       .select("id,discord_username,character_first_name,character_last_name,membership_status,game_rank,profession,created_at")
       .order("created_at", {ascending: false});
@@ -838,7 +838,7 @@ function renderDirectory() {
   }
 }
 async function loadDirectory() {
-  const seq=++directorySequence;directoryProfiles=[];directoryGrid.replaceChildren();directoryMessage.textContent="Загружаем справочник…";
+  const seq=++directorySequence;directoryProfiles=[];directoryGrid.replaceChildren();directoryMessage.textContent="";
   if (!currentSession?.user || !supabaseClient) {directoryMessage.textContent="Войдите через Discord.";return;}
   const {data,error}=await supabaseClient.from("profiles").select("id,character_first_name,character_last_name,character_age,profession,crafts,jobs,masteries,about,character_photo_url,membership_status,game_rank").eq("membership_status","approved");
   if (seq!==directorySequence || !currentSession?.user) return;
@@ -876,8 +876,8 @@ function treasuryRow(parent, title, subtitle, amount, status) {
 function treasuryDate(value) { return value ? new Date(value).toLocaleString("ru-RU") : "—"; }
 function treasuryStatus(value) {return ({pending:"Ожидает",approved:"Подтверждена",rejected:"Отклонена"})[value] || value;}
 async function loadTreasury() {
-  if (!supabaseClient || !currentSession?.user || !["approved","admin"].includes(accessState.mode)) return;
-  treasuryNotice.textContent = "Загружаем счётную книгу…";
+  if (!supabaseClient || !currentSession?.user || !householdAllowed()) return;
+  treasuryNotice.textContent = "";
   const userId = currentSession.user.id;
   const ownBox = document.getElementById("treasuryOwnRequests");
   const pendingBox = document.getElementById("treasuryPendingList");
@@ -893,7 +893,7 @@ async function loadTreasury() {
 
       supabaseClient.from("treasury_transactions").select("id,member_id,amount,description,created_at,recorded_by").order("created_at",{ascending:false}).limit(500),
       supabaseClient.from("treasury_requests").select("id,user_id,amount,comment,status,created_at,reviewed_at").order("created_at",{ascending:false}).limit(500),
-      supabaseClient.from("profiles").select("id,character_first_name,character_last_name").limit(1000),
+      storeAllRows("profiles","id,character_first_name,character_last_name,character_photo_url","id").then(data=>({data})),
       supabaseClient.rpc("treasury_totals_v2913")
     ]);
     for (const result of [txResult,reqResult,profilesResult,totalsResult]) if(result.error) throw result.error;
@@ -930,9 +930,11 @@ async function loadTreasury() {
       for(const p of profiles.filter(p=>p.character_first_name||p.character_last_name).sort((a,b)=>(names.get(a.id)||"").localeCompare(names.get(b.id)||""))) memberSelect.add(new Option(names.get(p.id),p.id));
     }
     if(!tx.length) treasuryText(historyBox,"p","Подтверждённых операций пока нет.");
-    for(const t of tx) { const row=treasuryRow(historyBox,t.description,`${treasuryDate(t.created_at)} · ${names.get(t.member_id)||"Общая операция"}`,Number(t.amount)); row.dataset.trDirection=Number(t.amount)<0?'expense':'income'; }
+    const portraits=new Map(profiles.map(p=>[p.id,p]));
+    for(const t of tx) { const person=portraits.get(t.member_id); const name=person?[person.character_last_name,person.character_first_name].filter(Boolean).join(' '):t.member_id?'Участник':'Общая операция'; const row=treasuryRow(historyBox,name+' — '+(Number(t.amount)<0?'Расход':'Поступление'),treasuryDate(t.created_at),Number(t.amount)); row.classList.add('tr-person-row'); row.prepend(photoNode(person||{},'tr-avatar')); treasuryText(row.children[1],'small',t.description||'Без описания'); row.dataset.trDirection=Number(t.amount)<0?'expense':'income'; }
     trFilter();
-    treasuryNotice.textContent = tx.length===500 ? "Показаны последние 500 операций; баланс и итоги учитывают всю историю." : "Данные обновлены.";
+    if(document.querySelector('[data-tr-tab="ranking"]').getAttribute("aria-pressed")==="true")loadTreasuryRanking();
+    treasuryNotice.textContent = tx.length===500 ? "Показаны последние 500 операций; баланс и итоги учитывают всю историю." : "";
   } catch(e) {treasuryNotice.textContent="Ошибка загрузки казны: "+e.message;}
 }
 document.getElementById("treasuryRefresh").addEventListener("click",loadTreasury);
@@ -964,6 +966,7 @@ let storeItems = [];
 const storeEl = id => document.getElementById(id);
 let storeSection = "materials";
 const storeProductCategories = ["Броня","Оружие","Портняжное","Лучное","Ювелирное","Алхимия","Готовка","Пивоварение","Столярное"];
+function marketOnlyItem(i){return i.category==='Другое'&&['Повозка','Лошадь'].includes(i.name);}
 function storeProductCrafts(i){return window.STORE_PRODUCT_CRAFTS?.[String(i.name).trim().toLowerCase().replace(/ё/g,"е")]||[];}
 function storeIsBlank(name){return /(?<![\p{L}\p{N}])заготовка(?![\p{L}\p{N}])/iu.test(String(name||""));}
 function storeVisibleItems(){ return storeItems.filter(i => storeIsBlank(i.name)?storeSection==="materials":(i.section || "materials") === storeSection || (storeSection==="products" && storeProductCrafts(i).length)); }
@@ -1111,7 +1114,7 @@ async function loadStorehouse() {
   for(const button of document.querySelectorAll("[data-store-admin]"))button.hidden=!isAdmin;
   if(!isAdmin && ["storeManualForm","storeAddForm","storeAdminRequests"].includes(storeActivePanel))storeActivePanel=null;
   storeOpenPanel(storeActivePanel,false);
-  storeEl("storeNotice").textContent="Сверяем амбарные книги…";
+  storeEl("storeNotice").textContent="";
   try {
     const [items,transactions,requests,profiles,batches,totals] = await Promise.all([
       storeAllRows("storage_items","id,name,category,unit,description,section","name"),
@@ -1122,13 +1125,13 @@ async function loadStorehouse() {
       loadStorageTotals2913()
     ]);
     if (token!==storeLoadToken || currentSession?.user?.id!==userId || !storehousePage.classList.contains("active-page")) return;
-    storeItems=items.sort((a,b)=>a.name.localeCompare(b.name,"ru"));
-    storeCategories=[...new Set(items.map(i=>i.category))].sort((a,b)=>a.localeCompare(b,"ru"));
+    storeItems=items.filter(i=>!marketOnlyItem(i)).sort((a,b)=>a.name.localeCompare(b.name,"ru"));
+    storeCategories=[...new Set(storeItems.map(i=>i.category))].sort((a,b)=>a.localeCompare(b,"ru"));
     storeProfiles=new Map(profiles.map(p=>[p.id,[p.character_first_name,p.character_last_name].filter(Boolean).join(" ")||"Участник"]));
     storeBalances=new Map(items.map(item=>[item.id,0]));
     for (const [id,quantity] of totals) storeBalances.set(id,quantity);
-    storeEl("storeItemCount").textContent=storeNumber.format(items.length);
-    storeEl("storeInStock").textContent=storeNumber.format(items.filter(item=>(storeBalances.get(item.id)||0)>0).length);
+    storeEl("storeItemCount").textContent=storeNumber.format(storeItems.length);
+    storeEl("storeInStock").textContent=storeNumber.format(storeItems.filter(item=>(storeBalances.get(item.id)||0)>0).length);
     storeEl("storePendingCount").textContent=storeNumber.format(requests.filter(r=>r.status==="pending").length+batches.filter(r=>r.status==="pending").length);
     storeRenderFilters();
     storeRequestCascade.update();storeManualCascade.update();
@@ -1189,7 +1192,7 @@ async function loadStorehouse() {
       storeText(row,"b",`${Number(t.quantity)>0?"+":""}${storeNumber.format(Number(t.quantity))} ${unit}`,Number(t.quantity)<0?"treasury-negative":"treasury-positive");
     }
     storeEl("storeHistoryHint").textContent=transactions.length>100?"Показаны последние 100 операций. Все операции учтены в остатках.":"";
-    storeEl("storeNotice").textContent="Данные обновлены. Остатки рассчитаны по всей доступной истории операций.";
+    storeEl("storeNotice").textContent="";
   } catch(err) {storeEl("storeNotice").textContent="Ошибка загрузки кладовой: "+err.message;}
 }
 for(const id of ["storeSearch","storeCategory","storeOnlyAvailable"])storeEl(id).addEventListener(id==="storeCategory"?"change":"input",renderStoreCatalog);
@@ -1275,7 +1278,7 @@ function workUpdateItems(){const select=workEl('workItem'),old=select.value,term
 function workDraft(){const action=workEl('workActionType').value,item=workCatalog.find(x=>x.id===workEl('workItem').value),qty=workEl('workQty').value;return {action,item,qty,title:action+': '+(workResource()?(item?.name||'Выберите предмет')+' × '+qty:workEl('workCustom').value.trim())};}
 function workPreview(){const d=workDraft(),box=workEl('workPreview');box.replaceChildren(workNode('small','Предварительный вид поручения'));const line=workNode('div',null,'work-item-line');line.append(workPicture(d.item?.name||''));const text=workNode('div');text.append(workNode('strong',d.title),workNode('small','Награда: '+workEl('workCreatePanel').elements.reward_amount.value+' гр.'));line.append(text);box.append(line);}
 function workSyncForm(){const resource=workResource(),personal=workEl('workCreateType').value==='personal';for(const [id,visible] of [['workResourceFields',resource],['workQtyLabel',resource],['workCustomLabel',!resource],['workAssigneeLabel',personal]])workEl(id).hidden=!visible;for(const [id,enabled] of [['workItem',resource],['workQty',resource],['workCustom',!resource],['workAssignee',personal]]){workEl(id).disabled=!enabled;workEl(id).required=enabled;}for(const [id,value] of [['workTypeChoice',workEl('workCreateType').value],['workSectionChoice',workSection]])for(const b of workEl(id).querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.value===value));workPreview();}
-async function workLoadCatalog(){try{workCatalog=await storeAllRows('storage_items','id,name,section','name');workUpdateItems();}catch(e){showToast('Не удалось загрузить каталог: '+e.message);}}
+async function workLoadCatalog(){try{workCatalog=(await storeAllRows('storage_items','id,name,section,category','name')).filter(i=>!marketOnlyItem(i));workUpdateItems();}catch(e){showToast('Не удалось загрузить каталог: '+e.message);}}
 function workDetailCard(parent,task,kind='board') {
   const card=workNode('article',null,'work-card');
   const top=workNode('div',null,'work-card-top');
@@ -1361,7 +1364,7 @@ async function loadWork() {
   const admin=accessState.mode==='admin';
   for(const button of document.querySelectorAll('[data-work-admin]'))button.hidden=!admin;
   if(!admin && ['workCreatePanel','workReportsPanel'].includes(workPanel))workOpenPanel(workPanel);
-  workEl('workNotice').textContent='Загружаем поручения…';
+  workEl('workNotice').textContent='';
   try{
     const [tasks,reports,people]=await Promise.all([
       workFetchAll('work_tasks','id,title,description,category,task_type,status,reward_amount,assigned_to,created_by,deadline,created_at'),
@@ -1375,7 +1378,7 @@ async function loadWork() {
     for(const p of people.filter(p=>p.membership_status==='approved').sort((a,b)=>(workPeople.get(a.id)||'').localeCompare(workPeople.get(b.id)||'','ru')))
       assignee.add(new Option(workPeople.get(p.id),p.id));
     workRender();
-    workEl('workNotice').textContent='Поручения обновлены.';
+    workEl('workNotice').textContent='';
   }catch(err){if(token===workLoadToken)workEl('workNotice').textContent='Ошибка загрузки поручений: '+err.message;}
 }
 async function workPerform(rpc,args,success,confirmText){
@@ -1514,13 +1517,13 @@ function marketPositionStatus(e){
 function marketRenderHistory(){const archive=marketEl('marketArchiveList'),uid=currentSession?.user?.id;archive.replaceChildren();const bar=marketNode('div',null,'market-dialog-actions');marketAction(bar,'Все сделки',()=>{marketHistoryMine=false;marketRenderHistory();});marketAction(bar,'Мои сделки',()=>{marketHistoryMine=true;marketRenderHistory();});bar.children[marketHistoryMine?1:0].classList.add('store-action-active');archive.append(bar);const rows=marketDeals.filter(x=>!marketHistoryMine||[x.buyer_id,x.seller_id].includes(uid)).sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));const table=marketNode('table',null,'market-table'),head=table.createTHead().insertRow();for(const h of ['Предмет','Кол-во','Гр./ед.','Сумма',''])head.append(marketNode('th',h));const body=table.createTBody();for(const x of rows){const tr=body.insertRow();for(const v of [x.item_name,x.quantity+' '+x.unit,x.price,(BigInt(x.quantity)*BigInt(x.price)).toString()+' гр.'])tr.insertCell().textContent=v;marketAction(tr.insertCell(),'›',()=>{const d=marketEl('marketDetail');marketSelected=null;d.replaceChildren(marketNode('h2',x.item_name));for(const t of ['Покупатель: '+(marketNames.get(x.buyer_id)||'Участник'),'Продавец: '+(marketNames.get(x.seller_id)||'Участник'),'Количество: '+x.quantity+' '+x.unit,'Цена: '+x.price+' гр.','Сумма: '+(BigInt(x.quantity)*BigInt(x.price)).toString()+' гр.','Дата: '+new Date(x.created_at).toLocaleString('ru-RU')])d.append(marketNode('p',t));marketAction(d,'Закрыть',marketCloseDetail);d.showModal();});}archive.append(table,marketNode('p','Сделок: '+rows.length+' · Оборот: '+rows.reduce((a,x)=>a+BigInt(x.quantity)*BigInt(x.price),0n).toString()+' гр.'));for(const ad of marketRows.filter(a=>['completed','deal'].includes(a.status)&&(!marketHistoryMine||[a.author_id,a.deal_with].includes(uid))))archive.append(marketCard(ad));}
 function marketEditPosition(e){const d=marketEl('marketDetail');d.replaceChildren(marketNode('h2',e.it.item_name));const form=marketNode('form',null,'market-position-edit');for(const [key,label,value] of [['quantity','Количество',e.it.quantity],['price','Цена от',e.it.price],['max','Цена до',e.it.price_max??e.it.price]]){const l=marketNode('label',label),i=marketNode('input');i.name=key;i.type='number';i.min=key==='quantity'?'1':'0';i.step='1';i.value=value??'';i.required=key==='quantity';l.append(i);form.append(l);}const save=marketNode('button','Сохранить','primary-button');save.type='submit';form.append(save);marketAction(form,'Отмена',()=>marketDetail(e));form.onsubmit=ev=>{ev.preventDefault();const v=k=>form.elements[k].value===''?null:Number(form.elements[k].value);marketRpc('market_position_v2822',{p_position:e.it.id,p_closed:null,p_quantity:v('quantity'),p_price:v('price'),p_max:v('max')??v('price')},'Позиция обновлена');};d.append(form);}
 function marketTable(container,entries,own=false){container.replaceChildren();const table=marketNode('table',null,'market-table'),head=table.createTHead().insertRow();for(const label of ['Тип','Предмет','Кол-во','Гр./ед.',own?'Статус':'Участник','Отклики',''])head.append(marketNode('th',label));const body=table.createTBody();for(const e of entries){const {ad,it,cat}=e,tr=body.insertRow(),mine=ad.author_id===currentSession?.user?.id;tr.insertCell().append(marketNode('strong',marketTypeNames[ad.ad_type]||ad.ad_type,`market-${ad.ad_type}`));const item=marketNode('div',null,'market-product'),name=marketNode('div');name.append(marketNode('strong',it.item_name),marketNode('small',cat?.category||it.category));item.append(marketIcon(it),name);tr.insertCell().append(item);tr.insertCell().textContent=`${it.quantity} ${it.unit||'шт.'}`;tr.insertCell().textContent=marketPrice(it);tr.insertCell().textContent=own?(marketActive(e)?'Активно':'Закрыто'):marketNames.get(ad.author_id)||'Участник';tr.insertCell().append(marketNode('span','🤝 '+marketReplies(it).length,'market-replies'));const actions=tr.insertCell();actions.className='market-row-actions';if(!mine&&it.id&&marketActive(e))marketReactButton(actions,e);if(own&&it.id&&ad.status==='active'){marketAction(actions,'✎',()=>{marketDetail(e);marketEditPosition(e);});marketAction(actions,marketActive(e)?'Закрыть':'Открыть',()=>marketPositionStatus(e));}marketAction(actions,'›',()=>marketDetail(e));}container.append(table);if(!entries.length)container.append(marketNode('p','Объявлений нет.','store-muted'));}
-function marketRender(){marketTabState();const uid=currentSession?.user?.id,type=marketEl('marketFilterType').value,section=marketEl('marketFilterCategory').value,craft=marketEl('marketCraft').value,search=marketEl('marketSearch').value.trim().toLowerCase(),sort=marketEl('marketSort').value;const all=marketEntries();const entries=all.filter(e=>marketActive(e)&&e.ad.ad_type!=='exchange').filter(({ad,it,cat})=>(type==='all'||ad.ad_type===type)&&(section==='all'||cat?.section===section)&&(craft==='all'||cat&&storeProductCrafts(cat).includes(craft))&&[it.item_name,ad.title,ad.description,marketNames.get(ad.author_id)].join(' ').toLowerCase().includes(search));entries.sort((a,b)=>sort==='new'?new Date(b.ad.created_at)-new Date(a.ad.created_at):a.it.price==null?1:b.it.price==null?-1:sort==='low'?Number(a.it.price)-Number(b.it.price):Number(b.it.price_max??b.it.price)-Number(a.it.price_max??a.it.price));marketTable(marketEl('marketAdList'),entries);marketEl('marketCount').textContent=`Позиций: ${entries.length}`;const own=all.filter(e=>e.ad.author_id===uid);marketEl('marketOwnActive').textContent='Активные ('+own.filter(marketActive).length+')';marketEl('marketOwnClosed').textContent='Закрытые ('+own.filter(e=>!marketActive(e)).length+')';marketEl('marketOwnActive').classList.toggle('store-action-active',!marketMineClosed);marketEl('marketOwnClosed').classList.toggle('store-action-active',marketMineClosed);marketTable(marketEl('marketMineList'),own.filter(e=>marketActive(e)!==marketMineClosed).sort((a,b)=>new Date(b.ad.created_at)-new Date(a.ad.created_at)),true);marketRenderHistory();const selected=all.find(e=>(e.it.id||e.ad.id)===marketSelected);if(marketSelected){if(selected)marketDetail(selected);else marketCloseDetail();}marketBadge();}
+function marketRender(){marketTabState();const uid=currentSession?.user?.id,type=marketEl('marketFilterType').value,section=marketEl('marketFilterCategory').value,craft=marketEl('marketCraft').value,search=marketEl('marketSearch').value.trim().toLowerCase(),sort=marketEl('marketSort').value;const all=marketEntries();const entries=all.filter(e=>marketActive(e)&&e.ad.ad_type!=='exchange').filter(({ad,it,cat})=>(type==='all'||ad.ad_type===type)&&(section==='all'||(section==='other'?cat?.category==='Другое':cat?.section===section&&cat?.category!=='Другое'))&&(craft==='all'||cat&&storeProductCrafts(cat).includes(craft))&&[it.item_name,ad.title,ad.description,marketNames.get(ad.author_id)].join(' ').toLowerCase().includes(search));entries.sort((a,b)=>sort==='new'?new Date(b.ad.created_at)-new Date(a.ad.created_at):a.it.price==null?1:b.it.price==null?-1:sort==='low'?Number(a.it.price)-Number(b.it.price):Number(b.it.price_max??b.it.price)-Number(a.it.price_max??a.it.price));marketTable(marketEl('marketAdList'),entries);marketEl('marketCount').textContent=`Позиций: ${entries.length}`;const own=all.filter(e=>e.ad.author_id===uid);marketEl('marketOwnActive').textContent='Активные ('+own.filter(marketActive).length+')';marketEl('marketOwnClosed').textContent='Закрытые ('+own.filter(e=>!marketActive(e)).length+')';marketEl('marketOwnActive').classList.toggle('store-action-active',!marketMineClosed);marketEl('marketOwnClosed').classList.toggle('store-action-active',marketMineClosed);marketTable(marketEl('marketMineList'),own.filter(e=>marketActive(e)!==marketMineClosed).sort((a,b)=>new Date(b.ad.created_at)-new Date(a.ad.created_at)),true);marketRenderHistory();const selected=all.find(e=>(e.it.id||e.ad.id)===marketSelected);if(marketSelected){if(selected)marketDetail(selected);else marketCloseDetail();}marketBadge();}
 function marketBadge(){const uid=currentSession?.user?.id;if(!uid)return;const ids=new Set(marketEntries().filter(e=>e.ad.author_id===uid).map(e=>e.it.id));let seen=[];try{seen=JSON.parse(localStorage.getItem('marketSeen2822:'+uid)||'[]');}catch{}const keys=marketReactions.filter(r=>ids.has(r.position_id)).map(r=>r.position_id+':'+r.user_id+':'+r.created_at);if(marketPanel==='marketMinePanel'){try{localStorage.setItem('marketSeen2822:'+uid,JSON.stringify(keys));}catch{}seen=keys;}const n=keys.filter(k=>!seen.includes(k)).length;marketEl('marketMineBadge').textContent=n?String(n):'';}
 marketEl('marketOwnActive').onclick=()=>{marketMineClosed=false;marketRender();};marketEl('marketOwnClosed').onclick=()=>{marketMineClosed=true;marketRender();};marketEl('marketDetail').addEventListener('close',()=>{marketSelected=null;});marketEl('marketDetail').addEventListener('click',e=>{if(e.target===marketEl('marketDetail'))marketCloseDetail();});
 
 async function loadMarket(force=false){
   if(!supabaseClient||!currentSession?.user||!householdAllowed())return;
-  const generation=accessSequence,uid=currentSession.user.id,token=++marketLoadToken;marketEl('marketNotice').textContent='Загружаем объявления…';
+  const generation=accessSequence,uid=currentSession.user.id,token=++marketLoadToken;marketEl('marketNotice').textContent='';
   try{
     const [ads,people,catalog,reactions,deals]=await Promise.all([
       storeAllRows('market_ads','id,author_id,deal_with,deal_at,completed_at,ad_type,category,title,description,quantity,price,contact,status,created_at,market_ad_items(id,item_id,item_name,category,unit,quantity,price,price_max,closed_v2822)','id').then(data=>({data})),
@@ -1611,7 +1614,7 @@ function calRender(){
 }
 async function loadCalendar(){
  if(!supabaseClient||!currentSession?.user||!['approved','admin'].includes(accessState.mode))return;
- const token=++calToken;const calendarAdmin=accessState.mode==='admin';calEl('calendarCreateButton').hidden=!calendarAdmin;if(!calendarAdmin&&calPanel==='calendarCreatePanel'){calPanel=null;calOpen('calendarBoardPanel');}calEl('calendarNotice').textContent='Загрузка событий…';
+ const token=++calToken;const calendarAdmin=accessState.mode==='admin';calEl('calendarCreateButton').hidden=!calendarAdmin;if(!calendarAdmin&&calPanel==='calendarCreatePanel'){calPanel=null;calOpen('calendarBoardPanel');}calEl('calendarNotice').textContent='';
  try{
   const [events,attendees,people]=await Promise.all([
    supabaseClient.from('guild_events').select('id,title,description,category,location,starts_at,ends_at,status,created_by').order('starts_at',{ascending:true}).limit(2000),
@@ -1775,7 +1778,7 @@ async function loadLibrary(){
  const token=++libToken;
  if(accessState.mode!=='admin'&&libMode==='editor')libShow('board');
  libEl('libraryCreateButton').hidden=libMode!=='board'||accessState.mode!=='admin';
- libEl('libraryNotice').textContent='Загрузка библиотеки…';
+ libEl('libraryNotice').textContent='';
  try{
   const {data,error}=await supabaseClient.from('guild_documents').select('id,title,category,body,summary,cover_image_url,is_pinned,created_by,updated_at').order('is_pinned',{ascending:false}).order('updated_at',{ascending:false}).limit(1000);
   if(error)throw error;if(token!==libToken)return;
@@ -1971,7 +1974,7 @@ function pollOpen(id){
  if(p.visibility==='public'){
   const voters=pollText('div',null,'ratusha-voters');results.append(voters);
   voters.append(pollText('h3','Кто и за что проголосовал'));
-  voters.append(pollText('p','Загрузка списка участников…','store-muted'));
+  
   const idAtRequest=id;
   supabaseClient.rpc('guild_poll_public_voters',{p_poll_id:id}).then(({data,error})=>{
    if(pollSelected!==idAtRequest||pollMode!=='reader')return;
@@ -1989,7 +1992,7 @@ function pollOpen(id){
 }
 async function loadPolls(){
  if(!supabaseClient||!currentSession?.user||!['admin','approved'].includes(accessState.mode))return;
- const token=++pollLoadSeq;pollEl('pollNotice').textContent='Загружаем голосования…';
+ const token=++pollLoadSeq;pollEl('pollNotice').textContent='';
  pollEl('pollCreateButton').hidden=accessState.mode!=='admin'||pollMode!=='board';
  try{const {data,error}=await supabaseClient.rpc('guild_poll_list');if(error)throw error;if(token!==pollLoadSeq)return;
   pollRows=data||[];pollData=pollOrganize(pollRows);pollRender();
@@ -2124,7 +2127,7 @@ function decreeEdit(id=null){
 }
 async function loadDecrees(){
  if(!supabaseClient||!currentSession?.user||!['admin','approved'].includes(accessState.mode))return;
- const seq=++decreeSequence;decreeEl('decreeNotice').textContent='Загружаем реестр…';
+ const seq=++decreeSequence;decreeEl('decreeNotice').textContent='';
  try{
   const [docs,can,officers,people]=await Promise.all([
    supabaseClient.from('guild_decrees').select('id,decree_number,decree_year,kind,title,body,issued_on,signed_by,created_at,updated_at,repealed_at,repealed_by,repeal_reason').order('issued_on',{ascending:false}).order('decree_number',{ascending:false}).limit(1000),
@@ -2242,7 +2245,7 @@ function petitionRead(id){
 async function loadPetitions(){
  if(!supabaseClient||!currentSession?.user||!['approved','admin'].includes(accessState.mode))return;
  const token=++petitionSeq;
- petitionEl('petitionNotice').textContent='Загрузка прошений…';
+ petitionEl('petitionNotice').textContent='';
  try{
   const [list,can]=await Promise.all([
    supabaseClient.rpc('guild_petitions_list'),
@@ -2463,7 +2466,7 @@ function awardAttachToProfile(parent,id){
  const list=awardNode('div',null,'award-profile-list');section.append(list);parent.append(section);
  const render=()=>{list.replaceChildren();const grants=awardGrants.filter(g=>g.recipient_id===id&&!g.revoked_at);if(!grants.length){list.append(awardNode('p','Наград пока нет.','store-muted'));return;}for(const g of grants)list.append(awardEntry(g,true));};
  if(awardTypes.length||awardGrants.length){render();return;}
- list.append(awardNode('p','Загрузка наград…','store-muted'));
+ 
  Promise.all([supabaseClient.from('guild_award_types').select('*').limit(1000),supabaseClient.from('guild_award_grants').select('*').eq('recipient_id',id).limit(500)]).then(([types,grants])=>{
   if(types.error||grants.error)throw types.error||grants.error;
   awardTypes=types.data||[];awardGrants=[...awardGrants.filter(g=>g.recipient_id!==id),...(grants.data||[])];render();
@@ -2561,7 +2564,7 @@ function gmRender(){gmDraw();const list=gm('guildMapList');list.replaceChildren(
  if(!entries.length)list.textContent='Пока нет записей для выбранного слоя.';
 }
 let gmLoadSequence=0;
-async function guildMapLoad(){if(!supabaseClient||!currentSession?.user)return;gmStatus('Загружаем метки и маршруты…');const region=guildMapState.region,uid=currentSession.user.id,seq=++gmLoadSequence;
+async function guildMapLoad(){if(!supabaseClient||!currentSession?.user)return;gmStatus('');const region=guildMapState.region,uid=currentSession.user.id,seq=++gmLoadSequence;
  const [a,b]=await Promise.all([supabaseClient.from('guild_map_markers').select('*').eq('map_key',region).order('created_at',{ascending:false}),supabaseClient.from('guild_map_routes').select('*').eq('map_key',region).order('created_at',{ascending:false})]);
  if(region!==guildMapState.region||uid!==currentSession?.user?.id||seq!==gmLoadSequence)return;if(a.error||b.error){gmStatus('Ошибка загрузки: '+(a.error||b.error).message);return;}
  guildMapState.markers=a.data||[];guildMapState.routes=b.data||[];gmStatus(`Метки: ${a.data.length} · Маршруты: ${b.data.length}`);gmRender();
@@ -2637,7 +2640,7 @@ function home272List(id,rows,empty){const root=home272(id);root.replaceChildren(
 async function loadHome272(){
  const uid=currentSession?.user?.id,admin=accessState.mode==='admin';if(!uid||!supabaseClient||!['admin','approved'].includes(accessState.mode))return;
  const seq=++home272Sequence;const active=()=>seq===home272Sequence&&currentSession?.user?.id===uid&&['admin','approved'].includes(accessState.mode)&&homePage.classList.contains('active-page');
- const ids=['homeNotices'];for(const id of ids)home272List(id,[],'Загрузка…');for(const id of ['homeMembers','homeBalance','homeTasks','homeMine'])home272(id).textContent='—';home272('homeGreeting').textContent='Добро пожаловать!';home272('homeStatus').textContent='Загрузка сведений…';
+
  const count=(table,field,value)=>supabaseClient.from(table).select('*',{count:'exact',head:true}).eq(field,value);
  const jobs=[
  supabaseClient.from('profiles').select('character_first_name').eq('id',uid).maybeSingle(),
@@ -2645,18 +2648,18 @@ async function loadHome272(){
  (householdAllowed()?supabaseClient.rpc('treasury_totals_v2913'):Promise.resolve({data:null})),
  supabaseClient.from('work_tasks').select('id',{count:'exact',head:true}).eq('status','open').eq('task_type','public'),
  supabaseClient.from('work_tasks').select('id',{count:'exact',head:true}).eq('assigned_to',uid).in('status',['assigned','submitted']),
- (householdAllowed()?supabaseClient.from('storage_requests').select('id',{count:'exact',head:true}).eq('user_id',uid).eq('status','pending'):Promise.resolve({count:0})),
- (householdAllowed()?supabaseClient.from('storage_craft_batches').select('id',{count:'exact',head:true}).eq('user_id',uid).eq('status','pending'):Promise.resolve({count:0})),
  supabaseClient.from('guild_documents').select('title,summary,is_pinned,updated_at').eq('category','announcements').order('is_pinned',{ascending:false}).order('updated_at',{ascending:false}).limit(4),
  ];
  const results=await Promise.allSettled(jobs);if(!active())return;const ok=i=>results[i]?.status==='fulfilled'&&!results[i].value?.error;const val=i=>ok(i)?results[i].value:null;const rows=i=>val(i)?.data||[];const num=i=>val(i)?.count;const fmt=n=>Number.isFinite(n)?new Intl.NumberFormat('ru-RU').format(n):'—';const set=(id,n)=>home272(id).textContent=fmt(n);
- if(val(0)?.data?.character_first_name)home272('homeGreeting').textContent='Доброго дня, '+val(0).data.character_first_name+'!';set('homeMembers',num(1));home272('homeBalance').textContent=ok(2)&&val(2)?.data?moneyFormat.format(BigInt(val(2).data.balance)):'—';set('homeTasks',num(3));set('homeMine',[4,5,6].every(i=>Number.isFinite(num(i)))?num(4)+num(5)+num(6):NaN);
- home272List('homeNotices',rows(7).map(t=>({title:t.title,body:t.summary,meta:(t.is_pinned?'Закреплено · ':'')+home272Date(t.updated_at),pinned:t.is_pinned})),ok(7)?'Объявлений пока нет.':'Объявления недоступны.');home272('homeStatus').textContent=results.every((_,i)=>ok(i))?'Обновлено: '+new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}):'Часть сведений недоступна. Попробуйте обновить.';
+ if(val(0)?.data?.character_first_name)home272('homeGreeting').textContent='Доброго дня, '+val(0).data.character_first_name+'!';set('homeMembers',num(1));home272('homeBalance').textContent=ok(2)&&val(2)?.data?moneyFormat.format(BigInt(val(2).data.balance)):'—';set('homeTasks',num(3));set('homeMine',num(4));
+ home272List('homeNotices',rows(5).map(t=>({title:t.title,body:t.summary,meta:(t.is_pinned?'Закреплено · ':'')+home272Date(t.updated_at),pinned:t.is_pinned})),ok(5)?'Объявлений пока нет.':'Объявления недоступны.');home272('homeStatus').textContent=results.every((_,i)=>ok(i))?'':'Часть сведений недоступна. Попробуйте обновить.';
 }
 home272('homeRefresh').onclick=loadHome272;
+for(const [id,page] of [['homeMembers','members'],['homeBalance','treasury'],['homeTasks','work'],['homeMine','work']]) home272(id).closest('button').onclick=()=>{if(!canVisit(page))return;navigate(page);if(id==='homeTasks'){workSwitchTab('public');workEl('workSearch').value='';workEl('workActionFilter').value='';workEl('workStatusFilter').value='open';workEl('workTypeFilter').value='public';workRender();}if(id==='homeMine'&&workPanel!=='workMinePanel')workOpenPanel('workMinePanel');};
 home272('homeAnnouncements').onclick=()=>{if(canVisit('info')){navigate('info');libOpenCategory('announcements');}};
 
 function trSelect(tab){
+  if(tab==='ranking')loadTreasuryRanking();
   if(tab==='admin' && accessState.mode!=='admin') tab='journal';
   document.querySelectorAll('[data-tr-tab]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.trTab===tab)));
   document.querySelectorAll('[data-tr-panel]').forEach(p=>p.hidden=p.dataset.trPanel!==tab);
@@ -2685,7 +2688,7 @@ function galCounts(){const m=new Map();for(const r of galRows)for(const t of r.t
 function galAuthor(id){return galAuthors.get(id)||'Автор недоступен';}
 function galAuthorOptions(){const select=galEl('galleryAuthor'),old=select.value;select.replaceChildren(new Option('Все авторы',''));const counts=new Map();for(const r of galRows)counts.set(r.author_id,(counts.get(r.author_id)||0)+1);for(const [id,n] of [...counts].sort((a,b)=>galAuthor(a[0]).localeCompare(galAuthor(b[0]),'ru')))select.add(new Option(galAuthor(id)+' · '+n,id));select.value=counts.has(old)?old:'';}
 function galRender(){const tags=galEl('galleryTags');tags.replaceChildren();const all=galButton('Все · '+galRows.length,()=>{galSelected.clear();galRender();});all.classList.toggle('active',!galSelected.size);tags.append(all);for(const [t,n] of galCounts()){const b=galButton('#'+t+' · '+n,()=>{galSelected.has(t)?galSelected.delete(t):galSelected.add(t);galRender();});b.classList.toggle('active',galSelected.has(t));tags.append(b);}const q=galEl('gallerySearch').value.toLocaleLowerCase('ru').trim();const root=galEl('galleryGrid');root.replaceChildren();for(const r of galRows.filter(r=>(!galEl('galleryAuthor').value||r.author_id===galEl('galleryAuthor').value)&&[...galSelected].every(t=>r.tags.includes(t))&&[r.title,r.description,galAuthor(r.author_id),...r.tags].join(' ').toLocaleLowerCase('ru').includes(q.replace(/^#/,'')))){const b=galButton('',()=>galRead(r),'gallery-card');const img=libNode('img');img.alt=r.title||'Снимок';img.loading='lazy';img.referrerPolicy='no-referrer';img.src=galSafeUrl(r.image_url)||galUrls.get(r.thumb_path)||'';img.onerror=()=>{img.removeAttribute('src');img.alt='Изображение недоступно';};const d=libNode('div');d.append(libNode('strong',r.title||'Без названия'),libNode('small','Автор: '+galAuthor(r.author_id),'gallery-author'),libNode('small',r.tags.map(t=>'#'+t).join(' ')));b.append(img,d);root.append(b);}if(!root.children.length)root.append(libNode('p','Снимки не найдены.','store-muted'));}
-async function galLoad(){const seq=++galSeq,uid=currentSession?.user?.id;galEl('galleryNotice').textContent='Загрузка…';try{const rows=await storeAllRows('guild_gallery','id,author_id,title,description,tags,image_url,image_path,thumb_path,created_at');const authors=new Map();const ids=[...new Set(rows.map(r=>r.author_id))];for(let i=0;i<ids.length;i+=100){const {data,error}=await supabaseClient.from('profiles').select('id,character_first_name,character_last_name').in('id',ids.slice(i,i+100));if(error)throw error;for(const p of data||[])authors.set(p.id,characterName(p));}const urls=new Map();for(let i=0;i<rows.length;i+=100){const paths=rows.slice(i,i+100).map(r=>r.thumb_path).filter(Boolean);if(!paths.length)continue;const {data,error}=await supabaseClient.storage.from(galBucket).createSignedUrls(paths,3600);if(error)throw error;for(const u of data||[])if(u.signedUrl)urls.set(u.path,u.signedUrl);}if(seq!==galSeq||uid!==currentSession?.user?.id)return;galRows=rows;galUrls=urls;galAuthors=authors;galAuthorOptions();galSelected=new Set([...galSelected].filter(t=>galCounts().some(x=>x[0]===t)));galRender();galEl('galleryNotice').textContent='';}catch(e){if(seq===galSeq)galEl('galleryNotice').textContent='Ошибка галереи: '+e.message;}}
+async function galLoad(){const seq=++galSeq,uid=currentSession?.user?.id;galEl('galleryNotice').textContent='';try{const rows=await storeAllRows('guild_gallery','id,author_id,title,description,tags,image_url,image_path,thumb_path,created_at');const authors=new Map();const ids=[...new Set(rows.map(r=>r.author_id))];for(let i=0;i<ids.length;i+=100){const {data,error}=await supabaseClient.from('profiles').select('id,character_first_name,character_last_name').in('id',ids.slice(i,i+100));if(error)throw error;for(const p of data||[])authors.set(p.id,characterName(p));}const urls=new Map();for(let i=0;i<rows.length;i+=100){const paths=rows.slice(i,i+100).map(r=>r.thumb_path).filter(Boolean);if(!paths.length)continue;const {data,error}=await supabaseClient.storage.from(galBucket).createSignedUrls(paths,3600);if(error)throw error;for(const u of data||[])if(u.signedUrl)urls.set(u.path,u.signedUrl);}if(seq!==galSeq||uid!==currentSession?.user?.id)return;galRows=rows;galUrls=urls;galAuthors=authors;galAuthorOptions();galSelected=new Set([...galSelected].filter(t=>galCounts().some(x=>x[0]===t)));galRender();galEl('galleryNotice').textContent='';}catch(e){if(seq===galSeq)galEl('galleryNotice').textContent='Ошибка галереи: '+e.message;}}
 function galDialog(title){const d=galEl('galleryDialog');d.replaceChildren();const head=libNode('div',null,'treasury-heading');head.append(libNode('h2',title),galButton('×',()=>d.close()));d.append(head);if(!d.open)d.showModal();return d;}
 async function galRead(r){const d=galDialog(r.title||'Снимок');const img=libNode('img');img.alt=r.title||'Снимок';d.append(img,libNode('p',r.description||'Без описания'));d.append(libNode('small','Автор: '+galAuthor(r.author_id)+' · '+new Date(r.created_at).toLocaleDateString('ru-RU')));const tags=libNode('div',null,'gallery-tags');for(const t of r.tags)tags.append(galButton('#'+t,()=>{galSelected=new Set([t]);galRender();d.close();}));d.append(tags);const actions=libNode('div',null,'treasury-actions');d.append(actions);if(r.author_id===currentSession?.user?.id||accessState.mode==='admin'){actions.append(galButton('Редактировать',()=>galEdit(r)),galButton('Удалить',async()=>{if(galBusy||!confirm('Удалить снимок?'))return;galBusy=true;try{const {error}=await supabaseClient.from('guild_gallery').delete().eq('id',r.id);if(error)throw error;if(r.image_path){const result=await supabaseClient.storage.from(galBucket).remove([r.image_path,r.thumb_path]);if(result.error)showToast('Запись удалена, файл требует очистки: '+result.error.message);}d.close();await galLoad();}catch(e){showToast(e.message);}finally{galBusy=false;}}));}let url=galSafeUrl(r.image_url);if(!url&&r.image_path){const {data,error}=await supabaseClient.storage.from(galBucket).createSignedUrl(r.image_path,3600);if(!error)url=data.signedUrl;}if(!url){d.append(libNode('p','Не удалось открыть изображение'));return;}img.referrerPolicy='no-referrer';img.src=url;img.onerror=()=>{img.removeAttribute('src');img.alt='Изображение недоступно';};const link=libNode('a','Открыть изображение','secondary-button');link.href=url;link.target='_blank';link.rel='noopener noreferrer';actions.prepend(link);}
 function galEdit(r=null){const d=galDialog(r?'Редактировать снимок':'Добавить в галерею');const f=libNode('form');d.append(f);const field=(name,el)=>{const l=libNode('label',name);l.append(el);f.append(l);return el;};const url=field('Прямая HTTPS-ссылка на изображение',libNode('input'));url.type='url';url.maxLength=2048;url.placeholder='https://…/image.png';url.value=r?.image_url||'';url.required=!r||!!r.image_url;const hint=libNode('small','Вставьте прямую ссылку на JPG, PNG или WEBP, а не страницу фотохостинга.','store-muted');f.append(hint);const preview=libNode('img');preview.hidden=true;preview.referrerPolicy='no-referrer';preview.alt='Предпросмотр';f.append(preview);const check=galButton('Проверить изображение',()=>{const v=galSafeUrl(url.value.trim());if(!v){hint.textContent='Нужна действительная HTTPS-ссылка.';return;}preview.hidden=false;preview.onload=()=>{hint.textContent='Изображение доступно.';};preview.onerror=()=>{preview.hidden=true;hint.textContent='Изображение недоступно. Проверьте прямую ссылку.';};preview.src=v;});f.append(check);const title=field('Название (необязательно)',libNode('input'));title.maxLength=160;title.value=r?.title||'';const desc=field('Описание (необязательно)',libNode('textarea'));desc.rows=3;desc.maxLength=1000;desc.value=r?.description||'';const tags=field('Хештеги (через пробел или запятую)',libNode('input'));tags.value=(r?.tags||[]).map(t=>'#'+t).join(' ');tags.maxLength=900;const suggestions=libNode('div',null,'gallery-tags');for(const [t,n] of galCounts().slice(0,30))suggestions.append(galButton('#'+t+' · '+n,()=>{tags.value=galTags(tags.value+' '+t).map(x=>'#'+x).join(' ');}));f.append(suggestions);const submit=libNode('button',r?'Сохранить':'Опубликовать','primary-button');submit.type='submit';f.append(submit);f.addEventListener('submit',async e=>{e.preventDefault();if(galBusy)return;galBusy=true;submit.disabled=true;try{const uid=currentSession.user.id;const raw=url.value.trim(),v=galSafeUrl(raw);if((raw&&!v)||(!r&&!v))throw Error('Укажите действительную HTTPS-ссылку');const payload={title:title.value.trim(),description:desc.value.trim(),tags:galTags(tags.value)};if(v)payload.image_url=v;if(r){const {error}=await supabaseClient.from('guild_gallery').update(payload).eq('id',r.id);if(error)throw error;}else{const {error}=await supabaseClient.from('guild_gallery').insert({...payload,author_id:uid});if(error)throw error;}d.close();await galLoad();}catch(e){showToast('Ошибка: '+e.message);}finally{galBusy=false;submit.disabled=false;}});}
@@ -2707,7 +2710,7 @@ async function mediaUpload(file,avatar=false){
 function mediaField(form,name,avatar=false){
  const field=form.elements.namedItem(name);const wrap=document.createElement('div');wrap.className='media-upload';const preview=document.createElement('img');preview.alt='Текущее изображение';preview.hidden=true;const pick=document.createElement('input');pick.type='file';pick.accept='image/jpeg,image/png,image/webp';const status=document.createElement('small');const remove=galButton('Убрать изображение',()=>{field.value='';field.dispatchEvent(new Event('change'));sync();});const migrate=galButton('Перенести старое фото',()=>run(async()=>{const response=await fetch(field.value,{credentials:'omit',referrerPolicy:'no-referrer'});if(!response.ok)throw Error('Ссылка недоступна');return await response.blob();}));wrap.append(preview,pick,remove,migrate,status);field.after(wrap);
  function sync(){const url=safePhoto(field.value);preview.hidden=!url;if(url&&preview.src!==url)preview.src=url;remove.hidden=!url;migrate.hidden=!url||url.includes('/storage/v1/object/public/'+mediaBucket+'/');}
- let busy=false;async function run(get){if(busy)return;busy=true;const buttons=[...form.querySelectorAll('button[type=submit]')].filter(b=>!b.disabled);buttons.forEach(b=>b.disabled=true);pick.disabled=remove.disabled=migrate.disabled=true;status.textContent='Загрузка…';try{const url=await mediaUpload(await get(),avatar);field.value=url;field.dispatchEvent(new Event('change'));status.textContent='Загружено. Сохраните форму.';sync();}catch(e){status.textContent='Ошибка: '+e.message+' — при необходимости выберите файл с устройства.';}finally{busy=false;pick.disabled=remove.disabled=migrate.disabled=false;buttons.forEach(b=>b.disabled=false);pick.value='';}}
+ let busy=false;async function run(get){if(busy)return;busy=true;const buttons=[...form.querySelectorAll('button[type=submit]')].filter(b=>!b.disabled);buttons.forEach(b=>b.disabled=true);pick.disabled=remove.disabled=migrate.disabled=true;status.textContent='Загрузка файла…';try{const url=await mediaUpload(await get(),avatar);field.value=url;field.dispatchEvent(new Event('change'));status.textContent='Загружено. Сохраните форму.';sync();}catch(e){status.textContent='Ошибка: '+e.message+' — при необходимости выберите файл с устройства.';}finally{busy=false;pick.disabled=remove.disabled=migrate.disabled=false;buttons.forEach(b=>b.disabled=false);pick.value='';}}
  pick.addEventListener('change',()=>{const f=pick.files[0];if(f)run(async()=>f);});form.addEventListener('submit',e=>{if(busy){e.preventDefault();e.stopImmediatePropagation();}},true);new MutationObserver(sync).observe(field,{attributes:true,attributeFilter:['value']});new MutationObserver(sync).observe(form,{attributes:true,attributeFilter:['hidden']});form.addEventListener('reset',()=>queueMicrotask(sync));sync();
 }
 mediaField(profileForm,'character_photo_url',true);mediaField(chronEl('chronEditor'),'image_url');mediaField(awardEl('awardTypeForm'),'image_url');
@@ -2726,7 +2729,7 @@ function prActive(r){return propertyLoans.find(l=>l.property_id===r.id&&['active
 function prFree(r){return r.available&&!prActive(r)}
 function prStatus(l){return ({pending:'Ожидает решения',active:'В пользовании',returning:'Ожидает подтверждения возврата',returned:'Возвращена',rejected:'Отклонено',cancelled:'Отозвано'})[l.status]}
 function prDate(x){return x?new Date(x).toLocaleString('ru-RU'):'—'}
-async function propertyLoad(){const uid=prUid(),seq=++propertySeq;if(!uid||!canVisit('property'))return;pr('propertyMessage').textContent='Загрузка…';try{const [r,l,p]=await Promise.all([storeAllRows('guild_property','*'),storeAllRows('guild_cart_loans','*'),supabaseClient.from('profiles').select('id,character_first_name,character_last_name,membership_status')]);if(p.error)throw p.error;if(seq!==propertySeq||uid!==prUid()||!pr('page-property').classList.contains('active-page'))return;propertyRows=r;propertyLoans=l;propertyNames=new Map(p.data.map(x=>[x.id,[x.character_first_name,x.character_last_name].filter(Boolean).join(' ')||'Участник']));pr('propertyMessage').textContent='';propertyRender();}catch(e){if(seq===propertySeq&&uid===prUid())pr('propertyMessage').textContent='Ошибка: '+e.message;}}
+async function propertyLoad(){const uid=prUid(),seq=++propertySeq;if(!uid||!canVisit('property'))return;pr('propertyMessage').textContent='';try{const [r,l,p]=await Promise.all([storeAllRows('guild_property','*'),storeAllRows('guild_cart_loans','*'),supabaseClient.from('profiles').select('id,character_first_name,character_last_name,membership_status')]);if(p.error)throw p.error;if(seq!==propertySeq||uid!==prUid()||!pr('page-property').classList.contains('active-page'))return;propertyRows=r;propertyLoans=l;propertyNames=new Map(p.data.map(x=>[x.id,[x.character_first_name,x.character_last_name].filter(Boolean).join(' ')||'Участник']));pr('propertyMessage').textContent='';propertyRender();}catch(e){if(seq===propertySeq&&uid===prUid())pr('propertyMessage').textContent='Ошибка: '+e.message;}}
 function propertyRender(){const rows=propertyRows.filter(r=>!r.archived),uid=prUid(),q=pr('propertySearch').value.toLowerCase(),f=pr('propertyFilter').value;const stats=pr('propertyStats');stats.replaceChildren();for(const [n,v] of [['Домов',rows.filter(r=>r.kind==='house').length],['Телег',rows.filter(r=>r.kind==='cart').length],['Свободных телег',rows.filter(r=>r.kind==='cart'&&prFree(r)).length]]){const d=prNode('div',null,'stat-card');d.append(prNode('strong',v),prNode('small',n));stats.append(d)}const tabs=pr('propertyTabs');tabs.replaceChildren();for(const [k,n] of [['house','Дома'],['cart','Телеги'],['requests','Заявки'],['journal','Журнал']])prButton(tabs,n,()=>{propertyTab=k;pr('propertyFilter').value='all';propertyRender()},propertyTab===k);const pending=propertyLoans.filter(l=>['pending','returning'].includes(l.status)&&prManager(l)).length;pr('propertyBadge').textContent=pending;pr('propertyBadge').hidden=!pending;pr('propertyAdd').hidden=!['house','cart'].includes(propertyTab);pr('propertyFilter').options[2].hidden=propertyTab!=='cart';const list=pr('propertyList');list.replaceChildren();list.className=['house','cart'].includes(propertyTab)?'property-grid':'property-records';if(['house','cart'].includes(propertyTab)){for(const r of rows.filter(r=>r.kind===propertyTab&&(!q||[r.title,r.location,r.description,prName(r.owner_id)].join(' ').toLowerCase().includes(q))&&(f!=='mine'||r.owner_id===uid)&&(f!=='free'||prFree(r)))){const d=prNode('article',null,'property-card');if(safePhoto(r.image_url)){const img=prNode('img');img.src=safePhoto(r.image_url);img.alt=r.title;img.loading='lazy';d.append(img)}d.append(prNode('h3',r.title),prNode('p','Владелец: '+prName(r.owner_id)),prNode('small',r.location),prNode('p',r.description),prNode('div','Содержание: '+Number(r.weekly_cost??0).toLocaleString('ru-RU')+' гр. / нед.','property-cost'));if(r.kind==='cart'){const loan=prActive(r);d.append(prNode('strong',loan?(loan.status==='returning'?'Ожидает возврата · ':'Занята · ')+prName(loan.borrower_id):r.available?'Свободна':'Недоступна',prFree(r)?'property-free':'property-taken'));if(prFree(r)&&r.owner_id!==uid&&!propertyLoans.some(l=>l.property_id===r.id&&l.borrower_id===uid&&l.status==='pending'))prButton(d,'Запросить телегу',()=>prRequest(r),true)}if(prManager(r)){if(r.kind==='cart'&&!prActive(r))prButton(d,r.available?'Запретить выдачу':'Разрешить выдачу',()=>prSave({...r,available:!r.available}));prButton(d,'Изменить',()=>prEdit(r));prButton(d,'Удалить',()=>{if(confirm('Убрать из реестра? История сохранится.'))prSave(r,true)})}list.append(d)}}else{for(const l of propertyLoans.filter(l=>(propertyTab==='journal'||(['pending','active','returning'].includes(l.status)&&(l.borrower_id===uid||prManager(l))))&&(f!=='mine'||l.borrower_id===uid||l.owner_id===uid)&&(!q||[l.cart_name,prName(l.borrower_id),prName(l.owner_id),l.purpose,prStatus(l)].join(' ').toLowerCase().includes(q)))){const d=prNode('article',null,'property-card');d.append(prNode('h3',l.cart_name),prNode('strong',prStatus(l)),prNode('p','Владелец: '+prName(l.owner_id)+' · Участник: '+prName(l.borrower_id)),prNode('p',l.purpose),prNode('small','Запрос: '+prDate(l.created_at)+' · Решение / выдача: '+prDate(l.decided_at)),prNode('small','Срок: '+prDate(l.due_at)+' · Возврат: '+prDate(l.returned_at)));if(l.due_at&&new Date(l.due_at)<new Date()&&['active','returning'].includes(l.status))d.append(prNode('strong','Просрочена','property-taken'));if(propertyTab==='requests'){const act=(n,a)=>prButton(d,n,()=>prLoan(l.property_id,l.id,a));if(l.status==='pending'){if(prManager(l)){act('Одобрить','approve');act('Отклонить','reject')}if(l.borrower_id===uid)act('Отозвать','cancel')}if(l.status==='active'&&l.borrower_id===uid)act('Вернуть','return');if(l.status==='returning'&&prManager(l))act('Подтвердить возврат','confirm')}list.append(d)}}if(!list.children.length)list.append(prNode('p','Записей пока нет.'))}
 async function prRpc(name,args){if(propertyBusy)return;propertyBusy=true;const uid=prUid();try{const {error}=await supabaseClient.rpc(name,args);if(error)throw error;if(uid!==prUid())return;pr('propertyDialog').close();showToast('Сохранено');await propertyLoad()}catch(e){showToast('Ошибка: '+e.message)}finally{propertyBusy=false}}
 function prSave(r,archive=false){return prRpc('property_save_v2861',{p_id:r.id||null,p_kind:r.kind,p_owner:r.owner_id,p_title:r.title,p_location:r.location||'',p_description:r.description||'',p_image:r.image_url||'',p_available:r.available!==false,p_archive:archive,p_weekly_cost:r.weekly_cost??0})}
@@ -2754,7 +2757,7 @@ async function prPoll(){if(propertyPolling||propertyBusy||document.hidden||!prUi
 let shopRows=[],shopLog=[],shopDraft=new Map(),shopBusy=false,shopSeq=0,shopUid=null;
 const shopEl=id=>document.getElementById(id);
 const shopAdmin=()=>accessState.mode==='admin';
-const shopProducts=()=>marketCatalog.filter(x=>x.section==='products'&&!storeIsBlank(x.name));
+const shopProducts=()=>marketCatalog.filter(x=>x.section==='products'&&!marketOnlyItem(x)&&!storeIsBlank(x.name));
 function shopOptions(el,values){const old=el.value;el.replaceChildren(new Option('Все ремёсла','all'),...values.map(x=>new Option(x,x)));if([...el.options].some(o=>o.value===old))el.value=old;}
 function shopCategories(x){return [...new Set([x.category,...storeProductCrafts({name:x.item_name||x.name})].filter(Boolean))];}
 function shopTable(target,headers){target.replaceChildren();const t=marketNode('table',null,'market-table'),h=t.createTHead().insertRow();headers.forEach(x=>h.append(marketNode('th',x)));target.append(t);return t.createTBody();}
@@ -2763,7 +2766,7 @@ let shopPriceTarget=null;
 function shopEditPrice(x){if(!shopAdmin())return;shopPriceTarget=x.item_id;shopEl('shopPriceName').textContent=x.item_name;shopEl('shopPriceValue').value=x.price;shopEl('shopPriceDialog').showModal();shopEl('shopPriceValue').select();}
 function shopRender(){shopEl('shopAdd').hidden=!shopAdmin();shopOptions(shopEl('shopCraft'),[...new Set([...shopProducts(),...shopRows].flatMap(shopCategories))].sort());const q=shopEl('shopSearch').value.toLowerCase().trim(),c=shopEl('shopCraft').value,s=shopEl('shopSort').value;const rows=shopRows.filter(x=>x.item_name.toLowerCase().includes(q)&&(c==='all'||shopCategories(x).includes(c))).sort((a,b)=>s==='low'?a.price-b.price:s==='high'?b.price-a.price:a.item_name.localeCompare(b.item_name,'ru'));const body=shopTable(shopEl('shopList'),['Товар','Ремесло','Цена за ед.']);for(const x of rows){const r=body.insertRow(),p=marketNode('div',null,'shop-product');p.append(marketIcon(x),marketNode('span',x.item_name));shopCell(r,p);shopCell(r,shopCategories(x).join(', '));const price=marketNode('div',null,'shop-price-cell');price.append(marketNode('strong',`${x.price} гр. / ${x.unit}`));if(shopAdmin()){const a=marketNode('div',null,'shop-actions');marketAction(a,'Изменить цену',()=>shopEditPrice(x));marketAction(a,'Удалить',()=>{if(confirm('Убрать товар из лавки?'))shopSave([{id:x.item_id,price:null}]);});price.append(a);}shopCell(r,price);}if(!rows.length)shopEl('shopList').append(marketNode('p','Товаров не найдено.','store-muted'));}
 shopEl('shopPriceCancel').onclick=()=>{if(!shopBusy)shopEl('shopPriceDialog').close();};shopEl('shopPriceForm').onsubmit=async e=>{e.preventDefault();if(shopPriceTarget&&await shopSave([{id:shopPriceTarget,price:Number(shopEl('shopPriceValue').value)}]))shopEl('shopPriceDialog').close();};
-async function shopLoad(){const uid=currentSession?.user?.id;if(!uid||!householdAllowed())return;const generation=accessSequence,seq=++shopSeq;if(shopUid!==uid){shopRows=[];shopLog=[];shopUid=uid;shopEl('shopHistoryList').hidden=true;}shopEl('shopNotice').textContent='Загрузка…';try{const [rows,catalog,people]=await Promise.all([storeAllRows('guild_shop','*','item_id'),referenceRows('storage_items','id,name,category,unit,section','id'),referenceRows('profiles','id,character_first_name,character_last_name','id')]);if(seq!==shopSeq||currentSession?.user?.id!==uid||generation!==accessSequence||!householdAllowed())return;shopRows=rows;marketCatalog=catalog;marketNames=new Map(people.map(p=>[p.id,[p.character_first_name,p.character_last_name].filter(Boolean).join(' ')||'Участник']));shopRender();shopEl('shopNotice').textContent='Товаров в лавке: '+rows.length;}catch(e){if(seq===shopSeq)shopEl('shopNotice').textContent='Ошибка: '+e.message;}}
+async function shopLoad(){const uid=currentSession?.user?.id;if(!uid||!householdAllowed())return;const generation=accessSequence,seq=++shopSeq;if(shopUid!==uid){shopRows=[];shopLog=[];shopUid=uid;shopEl('shopHistoryList').hidden=true;}shopEl('shopNotice').textContent='';try{const [rows,catalog,people]=await Promise.all([storeAllRows('guild_shop','*','item_id'),referenceRows('storage_items','id,name,category,unit,section','id'),referenceRows('profiles','id,character_first_name,character_last_name','id')]);if(seq!==shopSeq||currentSession?.user?.id!==uid||generation!==accessSequence||!householdAllowed())return;shopRows=rows;marketCatalog=catalog;marketNames=new Map(people.map(p=>[p.id,[p.character_first_name,p.character_last_name].filter(Boolean).join(' ')||'Участник']));shopRender();shopEl('shopNotice').textContent='Товаров в лавке: '+rows.length;}catch(e){if(seq===shopSeq)shopEl('shopNotice').textContent='Ошибка: '+e.message;}}
 async function shopSave(items){if(shopBusy||!shopAdmin())return false;shopBusy=true;try{const {error}=await supabaseClient.rpc('shop_save',{p_items:items});if(error)throw error;await shopLoad();if(!shopEl('shopHistoryList').hidden)await shopShowHistory();showToast('Лавка обновлена');return true;}catch(e){showToast('Ошибка: '+e.message);return false;}finally{shopBusy=false;}}
 function shopPick(){const q=shopEl('shopPickSearch').value.toLowerCase().trim(),c=shopEl('shopPickCraft').value;shopEl('shopPickSearch').disabled=!c;shopEl('shopPickItem').disabled=!c;shopEl('shopPickAdd').disabled=true;const list=shopProducts().filter(x=>c&&!shopRows.some(r=>r.item_id===x.id)&&!shopDraft.has(x.id)&&x.name.toLowerCase().includes(q)&&(c==='all'||shopCategories(x).includes(c))).sort((a,b)=>a.name.localeCompare(b.name,'ru'));shopEl('shopPickItem').replaceChildren(new Option('Выберите товар',''),...list.map(x=>new Option(x.name+' · '+x.category,x.id)));}
 function shopDraftRender(){const el=shopEl('shopDraft');el.replaceChildren();for(const [id,x] of shopDraft){const r=marketNode('div',null,'shop-draft-row'),i=marketNode('input');i.type='number';i.required=true;i.min='1';i.max='1000000000';i.step='1';i.value=x.price;i.placeholder='Цена';i.setAttribute('aria-label','Цена '+x.name);i.oninput=()=>x.price=i.value;r.append(marketNode('span',x.name),i);marketAction(r,'Убрать',()=>{shopDraft.delete(id);shopDraftRender();});el.append(r);}shopPick();shopEl('shopDraftNotice').textContent='Выбрано: '+shopDraft.size;shopEl('shopSubmit').disabled=!shopDraft.size;}
@@ -2842,7 +2845,7 @@ function adminAudit294(panel){
  const filter=element('select');filter.setAttribute('aria-label','Раздел');filter.append(new Option('Все разделы',''));for(const [k,v] of Object.entries(labels))filter.append(new Option(v,k));
  const refresh=element('button','secondary-button','Обновить'),more=element('button','secondary-button','Показать ещё'),status=element('p','members-message'),list=element('div');let cursor=null,seq=0;
  panel.append(element('h2','','Журнал административных действий'),element('p','members-message','Изменения после установки версии 2.9.4.'),filter,refresh,status,list,more);
- async function load(reset){const token=++seq;if(reset){cursor=null;list.replaceChildren();}more.disabled=true;status.textContent='Загрузка…';try{
+ async function load(reset){const token=++seq;if(reset){cursor=null;list.replaceChildren();}more.disabled=true;status.textContent='';try{
  let q=supabaseClient.from('guild_admin_audit').select('id,created_at,actor_id,actor_name,source_table,operation,before_data,after_data').order('id',{ascending:false}).limit(31);if(filter.value)q=q.eq('source_table',filter.value);if(cursor!==null)q=q.lt('id',cursor);
  const {data,error}=await q;if(error)throw error;if(token!==seq||!panel.isConnected||currentSession?.user?.id!==uid||adminTab!=='audit')return;
  const rows=data||[];for(const r of rows.slice(0,30)){const card=element('details','panel');const title=element('summary','',new Date(r.created_at).toLocaleString('ru-RU')+' · '+(r.actor_name||r.actor_id||'SQL / система')+' · '+(labels[r.source_table]||r.source_table)+' · '+({INSERT:'Создание',UPDATE:'Изменение',DELETE:'Удаление'}[r.operation]||r.operation));card.append(title);const before=r.before_data||{},after=r.after_data||{};for(const k of new Set([...Object.keys(before),...Object.keys(after)])){if(r.operation==='UPDATE'&&JSON.stringify(before[k])===JSON.stringify(after[k]))continue;const line=element('p','',k+': '+(before[k]==null?'—':JSON.stringify(before[k]))+' → '+(after[k]==null?'—':JSON.stringify(after[k])));line.style.overflowWrap='anywhere';card.append(line);}list.append(card);cursor=r.id;}more.hidden=rows.length<=30;status.textContent=list.children.length?'':'Записей пока нет.';
@@ -2861,3 +2864,18 @@ function adminAudit294(panel){
  let queued=false; const schedule=()=>{if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;if(innerWidth<=900)wrap();});};
  new MutationObserver(schedule).observe(document.querySelector('.content-wrap'),{childList:true,subtree:true});window.addEventListener('resize',schedule);schedule();
 })();
+
+// v2.9.6.1 — full-history contribution ranking, RLS enforced by RPC.
+let trRankSequence=0;
+async function loadTreasuryRanking(){
+ if(!householdAllowed()||!currentSession?.user)return;
+ const uid=currentSession.user.id,seq=++trRankSequence,el=id=>document.getElementById(id),custom=el('trRankPeriod').value==='custom',from=custom?el('trFrom').value:null,to=custom?el('trTo').value:null;
+ el('trRankError').textContent='';
+ if(custom&&(!from||!to||from>to)){el('trRankError').textContent='Укажите корректный период.';return;}
+ try{const {data,error}=await supabaseClient.rpc('treasury_ranking_v2961',{p_from:from||null,p_to:to||null});if(error)throw error;if(seq!==trRankSequence||uid!==currentSession?.user?.id||!householdAllowed())return;
+ const root=el('trRankList');root.replaceChildren();const rows=data||[];if(!rows.length){treasuryText(root,'p','За этот период взносов нет.');return;}const max=Number(rows[0].total);
+ rows.forEach((r,i)=>{const row=element('div','tr-rank-row');row.append(element('strong','tr-rank-place',String(i+1)),photoNode(r,'tr-avatar'));const detail=element('div','tr-rank-detail');detail.append(element('strong','', [r.character_last_name,r.character_first_name].filter(Boolean).join(' ')||'Участник'));const bar=element('div','tr-rank-track');const fill=element('div','tr-rank-fill');fill.style.width=Math.max(0,Math.min(100,Number(r.total)/max*100))+'%';bar.append(fill);detail.append(bar);row.append(detail,element('b','treasury-positive',moneyFormat.format(BigInt(r.total))+' гр.'));root.append(row);});
+ }catch(e){if(seq===trRankSequence)el('trRankError').textContent='Ошибка рейтинга: '+e.message;}
+}
+document.getElementById('trRankPeriod').onchange=()=>{const custom=document.getElementById('trRankPeriod').value==='custom';for(const id of ['trFromLabel','trToLabel'])document.getElementById(id).hidden=!custom;if(!custom)loadTreasuryRanking();};
+document.getElementById('trRankApply').onclick=loadTreasuryRanking;

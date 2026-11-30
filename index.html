@@ -26,6 +26,7 @@
 <link rel="icon" type="image/svg+xml" href="theme/brotherhood-favicon.svg">
 <link rel="alternate icon" href="theme/brotherhood-favicon.ico">
 <link rel="stylesheet" href="theme/mobile.css?v=295">
+<link rel="stylesheet" href="theme/updates2961.css?v=2961">
 </head>
 <body>
   <div class="site-shell">
@@ -65,7 +66,7 @@
       <div class="sidebar-bottom">
         <div class="motto">LABOR ET FIDES</div>
         <div class="motto-translation">Труд и вера</div>
-        <div class="sidebar-version">Резиденция · версия 2.9.6</div>
+        <div class="sidebar-version">Резиденция · версия 2.9.6.1</div>
       </div>
     </aside>
 
@@ -84,15 +85,14 @@
         <section class="page active-page" id="page-home">
           <div class="page-title-block"><div class="eyebrow">Резиденция · Сухдол</div><h1>Резиденция братства</h1><p>Братство Святого Иосифа Обручника</p></div>
           <div class="hero home272-hero"><div class="hero-text"><div class="eyebrow">Трудом и верой</div><h2 id="homeGreeting">Добро пожаловать!</h2><p>Пусть труд твой будет во благо братства, а ремесло приносит честь и достаток.</p><button class="primary-button" data-goto="profile">Моя личная грамота →</button></div>
-            <div class="hero-emblem brotherhood-art"><img src="theme/brotherhood-banner.webp" alt="Братство Святого Иосифа Обручника — герб и ремёсла" width="1000" height="1000"></div>
           </div>
           <div class="home272-stats">
-<article class="panel home272-stat"><span class="home272-symbol">♙</span><strong id="homeMembers">—</strong><small>Участники</small></article>
-<article class="panel home272-stat"><span class="home272-symbol">◈</span><strong id="homeBalance">—</strong><small>Грошей в казне</small></article>
-<article class="panel home272-stat"><span class="home272-symbol">⚒</span><strong id="homeTasks">—</strong><small>Свободные поручения</small></article>
-<article class="panel home272-stat"><span class="home272-symbol">▤</span><strong id="homeMine">—</strong><small>Мои дела</small></article>
+<article class="panel home272-stat"><button type="button" class="home-stat-link"><span class="home272-symbol">♙</span><strong id="homeMembers">—</strong><small>Участники</small></button></article>
+<article class="panel home272-stat"><button type="button" class="home-stat-link"><span class="home272-symbol">◈</span><strong id="homeBalance">—</strong><small>Грошей в казне</small></button></article>
+<article class="panel home272-stat"><button type="button" class="home-stat-link"><span class="home272-symbol">⚒</span><strong id="homeTasks">—</strong><small>Свободные поручения</small></button></article>
+<article class="panel home272-stat"><button type="button" class="home-stat-link"><span class="home272-symbol">▤</span><strong id="homeMine">—</strong><small>Мои дела</small></button></article>
           </div>
-          <div class="home272-toolbar"><span id="homeStatus" role="status">Загрузка сведений…</span><button class="secondary-button" id="homeRefresh">Обновить</button></div>
+          <div class="home272-toolbar"><span id="homeStatus" role="status"></span><button class="secondary-button" id="homeRefresh">Обновить</button></div>
           <article class="panel home272-panel"><div class="home272-heading"><h2>Доска объявлений</h2><button class="secondary-button" id="homeAnnouncements">Все объявления →</button></div><div id="homeNotices"></div></article>
         </section>
 
@@ -154,7 +154,7 @@
           <div class="page-title-block"><div class="eyebrow">Ремесленная книга братства</div><h1>Ремесленные мастерские</h1><p>Работы и мастерства принятых членов братства. Выберите специализацию, чтобы увидеть мастеров и их уровни.</p></div>
           <div class="craft-switch" role="group" aria-label="Раздел ремёсел"><button class="secondary-button craft-switch-active" id="craftShowDirectory" type="button">Мастера братства</button><button class="secondary-button" id="craftShowCalculator" type="button">⚒ Калькулятор ремёсел</button></div>
           <section id="craftCalculator" hidden>
-<div id="craftLazyStatus" class="panel" role="status" hidden><span>Загрузка счётной книги…</span> <button id="craftLazyRetry" type="button" class="secondary-button" hidden>Повторить</button></div><div id="craftEmbedded" class="craft-embedded" hidden><div id="craftLegacyData" hidden aria-hidden="true"><button id="dsave" type="button"></button><input id="dload" type="file"><span id="datanote"></span></div><header class="craft-compact"><div class="craft-compact-top"><span class="craft-compact-label">⚒ Счётная книга</span><div class="seg" id="secs" role="group" aria-label="Ремесло"></div><nav class="views" role="tablist" aria-label="Раздел книги"><button type="button" role="tab" data-view="book" aria-selected="true">Рецепты</button><button type="button" role="tab" data-view="prices" aria-selected="false">Цены сырья</button><button type="button" role="tab" data-view="calc" aria-selected="false">Расчёт заказа</button><button type="button" role="tab" data-view="journal" aria-selected="false">Журнал</button></nav></div><div class="toolrow" id="toolrow"><a class="craft-order-jump" href="#zakaz" aria-label="Перейти к заказу">Заказ ↓</a><input class="search" id="q" type="search" placeholder="Поиск по названию" aria-label="Поиск предмета"><button type="button" id="craftFavoritesOnly" class="btn craft-fav-filter" aria-pressed="false">☆ Избранное</button><div class="tabs lvls" id="tabs" role="group" aria-label="Уровень"></div><div class="dd" id="ddcats"><button class="btn ddb" type="button" aria-expanded="false">Вид: <b class="ddv">все</b> ▾</button><div class="ddp" hidden><div class="cats" id="cats" role="group" aria-label="Раздел"></div></div></div><div class="dd" id="ddsort"><button class="btn ddb" type="button" aria-expanded="false">Сортировка: <b class="ddv">как на верстаке</b> ▾</button><div class="ddp" hidden><div class="tabs sortbar" id="dsort" role="group" aria-label="Сортировка"></div></div></div><button class="btn" id="fold" type="button" aria-expanded="true">Свернуть чертежи</button></div></header><div class="app">
+<div id="craftLazyStatus" class="panel" role="status" hidden><span></span> <button id="craftLazyRetry" type="button" class="secondary-button" hidden>Повторить</button></div><div id="craftEmbedded" class="craft-embedded" hidden><div id="craftLegacyData" hidden aria-hidden="true"><button id="dsave" type="button"></button><input id="dload" type="file"><span id="datanote"></span></div><header class="craft-compact"><div class="craft-compact-top"><span class="craft-compact-label">⚒ Счётная книга</span><div class="seg" id="secs" role="group" aria-label="Ремесло"></div><nav class="views" role="tablist" aria-label="Раздел книги"><button type="button" role="tab" data-view="book" aria-selected="true">Рецепты</button><button type="button" role="tab" data-view="prices" aria-selected="false">Цены сырья</button><button type="button" role="tab" data-view="calc" aria-selected="false">Расчёт заказа</button><button type="button" role="tab" data-view="journal" aria-selected="false">Журнал</button></nav></div><div class="toolrow" id="toolrow"><a class="craft-order-jump" href="#zakaz" aria-label="Перейти к заказу">Заказ ↓</a><input class="search" id="q" type="search" placeholder="Поиск по названию" aria-label="Поиск предмета"><button type="button" id="craftFavoritesOnly" class="btn craft-fav-filter" aria-pressed="false">☆ Избранное</button><div class="tabs lvls" id="tabs" role="group" aria-label="Уровень"></div><div class="dd" id="ddcats"><button class="btn ddb" type="button" aria-expanded="false">Вид: <b class="ddv">все</b> ▾</button><div class="ddp" hidden><div class="cats" id="cats" role="group" aria-label="Раздел"></div></div></div><div class="dd" id="ddsort"><button class="btn ddb" type="button" aria-expanded="false">Сортировка: <b class="ddv">как на верстаке</b> ▾</button><div class="ddp" hidden><div class="tabs sortbar" id="dsort" role="group" aria-label="Сортировка"></div></div></div><button class="btn" id="fold" type="button" aria-expanded="true">Свернуть чертежи</button></div></header><div class="app">
   <div class="left" id="left">
     <section class="view" data-v="book" id="catbook">
       <div class="dtip" id="dtip" hidden></div>
@@ -273,8 +273,8 @@
           <div class="page-title-block"><div class="eyebrow">Счётная книга братства</div><h1>Казна</h1><p>Общий баланс, взносы, расходы и журнал подтверждённых операций.</p></div>
           <div class="treasury-stats"><article class="panel"><small>Баланс казны</small><h2 id="treasuryBalance">—</h2><small>грошей</small></article><article class="panel"><small>Всего поступило</small><h2 id="treasuryIncome">—</h2></article><article class="panel"><small>Всего потрачено</small><h2 id="treasuryExpenses">—</h2></article></div>
           <p id="treasuryNotice" class="members-message" role="status" aria-live="polite"></p>
-          <div class="tr-tabs" role="group" aria-label="Разделы казны"><button type="button" data-tr-tab="journal" aria-pressed="true">Журнал операций</button><button type="button" data-tr-tab="contribution" aria-pressed="false">Взносы</button><button type="button" data-tr-tab="requests" aria-pressed="false">Заявки</button><button type="button" data-tr-tab="admin" aria-pressed="false" hidden>Операция казначея</button><button type="button" class="secondary-button" id="treasuryRefresh">Обновить</button></div>
-          <div data-tr-panel="contribution" hidden>
+          <div class="tr-tabs" role="group" aria-label="Разделы казны"><button type="button" data-tr-tab="journal" aria-pressed="true">Журнал операций</button><button type="button" data-tr-tab="ranking" aria-pressed="false">Рейтинг взносов</button><button type="button" data-tr-tab="contribution" aria-pressed="false">Взносы</button><button type="button" data-tr-tab="requests" aria-pressed="false">Заявки</button><button type="button" data-tr-tab="admin" aria-pressed="false" hidden>Операция казначея</button><button type="button" class="secondary-button" id="treasuryRefresh">Обновить</button></div>
+          <article class="panel treasury-section" data-tr-panel="ranking" hidden><h2>Рейтинг вкладчиков</h2><div class="tr-filter"><label>Период<select id="trRankPeriod"><option value="all">За всё время</option><option value="custom">Выбрать период</option></select></label><label id="trFromLabel" hidden>С<input type="date" id="trFrom"></label><label id="trToLabel" hidden>По<input type="date" id="trTo"></label><button type="button" class="secondary-button" id="trRankApply">Показать</button></div><p id="trRankError" role="status"></p><div id="trRankList"></div></article><div data-tr-panel="contribution" hidden>
             <form id="treasuryRequestForm" class="panel treasury-form"><h2>Подать заявку на взнос</h2><p>Заявка не изменит баланс, пока администратор не подтвердит передачу грошей в игре.</p><label>Сумма, грошей<input name="amount" type="number" min="1" step="1" required></label><label>Комментарий<textarea name="comment" maxlength="500" rows="3" placeholder="Кому и когда переданы гроши"></textarea></label><button type="submit" class="secondary-button">Отправить заявку</button></form>
             </div><div data-tr-panel="admin" hidden><form id="treasuryManualForm" class="panel treasury-form" hidden><h2>Ручная операция администрации</h2><label>Тип операции<select name="type"><option value="income">Поступление</option><option value="expense">Расход</option></select></label><label>Сумма, грошей<input name="amount" type="number" min="1" step="1" required></label><label>Участник (необязательно)<select name="member"><option value="">Без привязки к участнику</option></select></label><label>Назначение<input name="description" minlength="3" maxlength="500" required placeholder="Например: закупка древесины"></label><button type="submit" class="secondary-button">Подтвердить операцию</button></form>
           </div>
@@ -572,7 +572,7 @@
 <dialog id="shopDialog"><form id="shopForm"><h2>Добавить товары</h2><div class="shop-picker"><label>1. Категория<select id="shopPickCraft" aria-label="Категория"></select></label><label>2. Товар<select id="shopPickItem" aria-label="Товар" disabled></select></label><input id="shopPickSearch" type="search" placeholder="Поиск в категории…" disabled><button type="button" id="shopPickAdd" class="secondary-button" disabled>+ В список</button></div><div id="shopDraft"></div><p id="shopDraftNotice" role="status"></p><div class="shop-head"><button type="submit" class="primary-button" id="shopSubmit">Сохранить товары</button><button type="button" id="shopCancel" class="secondary-button">Отмена</button></div></form></dialog><dialog id="shopPriceDialog"><form id="shopPriceForm"><h2>Изменить цену</h2><p id="shopPriceName"></p><label>Цена за единицу, гр.<input id="shopPriceValue" type="number" min="1" max="1000000000" step="1" required></label><div class="shop-head"><button type="submit" class="primary-button">Сохранить</button><button type="button" class="secondary-button" id="shopPriceCancel">Отмена</button></div></form></dialog></article>
 <article id="marketBoardPanel">
             <div class="market-filters"><select id="marketFilterType" hidden><option value="all">Все</option><option value="sell">Продам</option><option value="buy">Куплю</option></select>
-              <input id="marketSearch" type="search" aria-label="Поиск" placeholder="Предмет или участник…"><select id="marketFilterCategory" aria-label="Категория"><option value="all">Все предметы</option><option value="materials">Материалы</option><option value="products">Готовая продукция</option></select><select id="marketCraft" aria-label="Ремесло"><option value="all">Все ремёсла</option></select><select id="marketSort" aria-label="Сортировка"><option value="new">Сначала новые</option><option value="low">Цена ↑</option><option value="high">Цена ↓</option></select>
+              <input id="marketSearch" type="search" aria-label="Поиск" placeholder="Предмет или участник…"><select id="marketFilterCategory" aria-label="Категория"><option value="all">Все предметы</option><option value="materials">Материалы</option><option value="products">Готовая продукция</option><option value="other">Другое</option></select><select id="marketCraft" aria-label="Ремесло"><option value="all">Все ремёсла</option></select><select id="marketSort" aria-label="Сортировка"><option value="new">Сначала новые</option><option value="low">Цена ↑</option><option value="high">Цена ↓</option></select>
             </div><div id="marketAdList" class="market-table-wrap"></div>
           </article><dialog id="marketDetail" aria-label="Подробности предложения"></dialog><div class="market-footer" id="marketTradeFooter"><span id="marketCount" class="store-muted"></span><button type="button" class="secondary-button" data-market-panel="marketArchivePanel">История сделок</button><button type="button" class="secondary-button" id="marketRefresh">Обновить</button></div>
         </section>
@@ -587,7 +587,7 @@
             <button type="button" class="secondary-button work283-create" data-work-panel="workCreatePanel" data-work-admin hidden aria-expanded="false">+ Создать поручение</button>
             <button type="button" class="secondary-button" id="workRefresh" title="Обновить" aria-label="Обновить">↻</button>
           </div>
-          <p id="workNotice" class="members-message" role="status" aria-live="polite">Загружаем поручения…</p>
+          <p id="workNotice" class="members-message" role="status" aria-live="polite"></p>
           <form id="workCreatePanel" class="panel treasury-form work-panel" hidden>
             <div class="work-new-head"><h2>Новое поручение</h2><button type="button" class="secondary-button" id="workCreateClose" aria-label="Закрыть">×</button></div>
             <div class="work-choice" id="workTypeChoice"><button type="button" data-value="public" aria-pressed="true">Общее</button><button type="button" data-value="personal" aria-pressed="false">Личное</button></div><input type="hidden" name="task_type" id="workCreateType" value="public">
@@ -634,7 +634,7 @@
               <button type="button" class="secondary-button" id="guildMapZoomIn">＋</button><button type="button" class="secondary-button" id="guildMapZoomOut">−</button>
               <button type="button" class="secondary-button" id="guildMapZoomReset">100%</button>
             </div>
-            <p class="members-message" id="guildMapStatus">Загрузка карты…</p>
+            <p class="members-message" id="guildMapStatus"></p>
             <div class="map-layout"><div class="map-viewport" id="guildMapViewport"><div class="map-stage" id="guildMapStage"><div class="map-paper"><div class="map-paper-title">TABULA BOHEMIAE</div><div class="map-paper-sub">Для точной привязки меток добавьте разрешённое изображение карты в файл <code>map-kuttenberg.jpg</code> или <code>map-trosky.jpg</code>.</div></div><svg id="guildMapSvg" viewBox="0 0 1000 700" preserveAspectRatio="none" aria-label="Метки и маршруты"></svg></div></div>
             <aside class="map-side"><div class="map-filter"><h3>Слои карты</h3><label><input type="checkbox" id="guildMapShowMarkers" checked> Метки</label><label><input type="checkbox" id="guildMapShowRoutes" checked> Маршруты</label><label><input type="checkbox" id="guildMapShowMineOnly"> Только мои</label></div>
             <div id="guildMapEditor" class="map-editor" hidden><h3 id="guildMapEditorTitle">Новая запись</h3><label>Название<input id="guildMapTitle" maxlength="120" placeholder="Например, залежи железа"></label><label>Описание<textarea id="guildMapDescription" maxlength="3000" rows="3"></textarea></label><label>Категория<select id="guildMapCategory"></select></label><label>Видимость<select id="guildMapVisibility"><option value="guild">Всем участникам</option><option value="personal">Только мне</option><option value="leadership">Мне и администрации</option></select></label><label id="guildMapColorWrap" hidden>Цвет маршрута<input type="color" id="guildMapColor" value="#b88a4a"></label><div class="map-editor-buttons"><button type="button" class="primary-button" id="guildMapSave">Сохранить</button><button type="button" class="secondary-button" id="guildMapCancel">Отмена</button></div><p class="map-hint" id="guildMapEditorHint"></p></div>
@@ -664,13 +664,13 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="store-icons.js?v=296"></script>
   <script src="store-products.js?v=296"></script>
-  <script src="app.js?v=295"></script>
+  <script src="app.js?v=2961"></script>
   <script>
   (()=>{const d=document.getElementById('craftShowDirectory'),c=document.getElementById('craftShowCalculator'),area=document.getElementById('craftDirectoryArea'),calc=document.getElementById('craftCalculator');if(!d||!c||!area||!calc)return;
   d.addEventListener('click',()=>{writeRoute('crafts','directory');area.hidden=false;calc.hidden=true;document.querySelector('#page-crafts .page-title-block').hidden=false;d.classList.add('craft-switch-active');c.classList.remove('craft-switch-active')});
   c.addEventListener('click',()=>{writeRoute('crafts','calculator');area.hidden=true;calc.hidden=false;document.querySelector('#page-crafts .page-title-block').hidden=true;c.classList.add('craft-switch-active');d.classList.remove('craft-switch-active')});})();
   </script>
-  <script src="crafting/lazy-loader.js?v=296"></script>
+  <script src="crafting/lazy-loader.js?v=2961"></script>
 <dialog id="notice293Dialog" class="notice293"><h2>Уведомления братства</h2><div class="notice293Actions"><button id="notice293All" class="secondary-button">Все прочитаны</button><button id="notice293Close" class="secondary-button">Закрыть</button></div><p id="notice293Status" role="status"></p><div id="notice293List"></div><button id="notice293More" class="secondary-button" hidden>Показать ещё</button></dialog>
 <script src="notifications.js?v=293"></script>
 </body>

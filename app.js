@@ -931,7 +931,7 @@ async function loadTreasury() {
     }
     if(!tx.length) treasuryText(historyBox,"p","Подтверждённых операций пока нет.");
     const portraits=new Map(profiles.map(p=>[p.id,p]));
-    for(const t of tx) { const person=portraits.get(t.member_id); const name=person?[person.character_last_name,person.character_first_name].filter(Boolean).join(' '):t.member_id?'Участник':'Общая операция'; const row=treasuryRow(historyBox,name+' — '+(Number(t.amount)<0?'Расход':'Поступление'),treasuryDate(t.created_at),Number(t.amount)); row.classList.add('tr-person-row'); row.prepend(photoNode(person||{},'tr-avatar')); treasuryText(row.children[1],'small',t.description||'Без описания'); row.dataset.trDirection=Number(t.amount)<0?'expense':'income'; }
+    for(const t of tx) { const person=portraits.get(t.member_id); const name=person?[person.character_first_name,person.character_last_name].filter(Boolean).join(' '):t.member_id?'Участник':'Общая операция'; const row=treasuryRow(historyBox,name+' — '+(Number(t.amount)<0?'Расход':'Поступление'),treasuryDate(t.created_at),Number(t.amount)); row.classList.add('tr-person-row'); row.prepend(photoNode(person||{},'tr-avatar')); treasuryText(row.children[1],'small',t.description||'Без описания'); row.dataset.trDirection=Number(t.amount)<0?'expense':'income'; }
     trFilter();
     if(document.querySelector('[data-tr-tab="ranking"]').getAttribute("aria-pressed")==="true")loadTreasuryRanking();
     treasuryNotice.textContent = tx.length===500 ? "Показаны последние 500 операций; баланс и итоги учитывают всю историю." : "";
@@ -1075,7 +1075,7 @@ function storeOpenPanel(id, scroll=true){
     button.setAttribute('aria-expanded',String(expanded));
     button.classList.toggle('store-action-active',expanded);
   }
-  if(id && scroll){storeEl(id).scrollIntoView({behavior:'smooth',block:'nearest'});if(["storeOwnRequestsPanel","storeAdminRequests","storeHistoryPanel"].includes(id))loadStorehouse();}
+  if(id && scroll && ["storeOwnRequestsPanel","storeAdminRequests","storeHistoryPanel"].includes(id))loadStorehouse();
 }
 for(const button of document.querySelectorAll('[data-store-panel]')){
   button.addEventListener('click',()=>storeOpenPanel(button.dataset.storePanel));
@@ -2874,7 +2874,7 @@ async function loadTreasuryRanking(){
  if(custom&&(!from||!to||from>to)){el('trRankError').textContent='Укажите корректный период.';return;}
  try{const {data,error}=await supabaseClient.rpc('treasury_ranking_v2961',{p_from:from||null,p_to:to||null});if(error)throw error;if(seq!==trRankSequence||uid!==currentSession?.user?.id||!householdAllowed())return;
  const root=el('trRankList');root.replaceChildren();const rows=data||[];if(!rows.length){treasuryText(root,'p','За этот период взносов нет.');return;}const max=Number(rows[0].total);
- rows.forEach((r,i)=>{const row=element('div','tr-rank-row');row.append(element('strong','tr-rank-place',String(i+1)),photoNode(r,'tr-avatar'));const detail=element('div','tr-rank-detail');detail.append(element('strong','', [r.character_last_name,r.character_first_name].filter(Boolean).join(' ')||'Участник'));const bar=element('div','tr-rank-track');const fill=element('div','tr-rank-fill');fill.style.width=Math.max(0,Math.min(100,Number(r.total)/max*100))+'%';bar.append(fill);detail.append(bar);row.append(detail,element('b','treasury-positive',moneyFormat.format(BigInt(r.total))+' гр.'));root.append(row);});
+ rows.forEach((r,i)=>{const row=element('div','tr-rank-row');row.append(element('strong','tr-rank-place',String(i+1)),photoNode(r,'tr-avatar'));const detail=element('div','tr-rank-detail');detail.append(element('strong','', [r.character_first_name,r.character_last_name].filter(Boolean).join(' ')||'Участник'));const bar=element('div','tr-rank-track');const fill=element('div','tr-rank-fill');fill.style.width=Math.max(0,Math.min(100,Number(r.total)/max*100))+'%';bar.append(fill);detail.append(bar);row.append(detail,element('b','treasury-positive',moneyFormat.format(BigInt(r.total))+' гр.'));root.append(row);});
  }catch(e){if(seq===trRankSequence)el('trRankError').textContent='Ошибка рейтинга: '+e.message;}
 }
 document.getElementById('trRankPeriod').onchange=()=>{const custom=document.getElementById('trRankPeriod').value==='custom';for(const id of ['trFromLabel','trToLabel'])document.getElementById(id).hidden=!custom;if(!custom)loadTreasuryRanking();};

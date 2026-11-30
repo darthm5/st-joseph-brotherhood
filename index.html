@@ -66,7 +66,7 @@
       <div class="sidebar-bottom">
         <div class="motto">LABOR ET FIDES</div>
         <div class="motto-translation">Труд и вера</div>
-        <div class="sidebar-version">Резиденция · версия 2.9.6.1</div>
+        <div class="sidebar-version">Резиденция · версия 2.9.6.2</div>
       </div>
     </aside>
 
@@ -290,12 +290,12 @@
             <article class="panel"><small>Заявок на рассмотрении</small><h2 id="storePendingCount">—</h2></article>
           </div>
           <p id="storeNotice" class="members-message" role="status" aria-live="polite"></p>
-          <div id="storeSectionTabs" class="store-tabs" role="tablist" aria-label="Раздел кладовой"><button type="button" id="storeTabMaterials" class="store-tab active" role="tab" aria-selected="true">Материалы</button><button type="button" id="storeTabProducts" class="store-tab" role="tab" aria-selected="false">Готовая продукция</button></div>
           <div class="store-actions" role="group" aria-label="Действия кладовой"><button type="button" class="secondary-button store-action-active" id="storeBackStock">Запасы</button>
             <button type="button" class="secondary-button" data-store-panel="storeOwnRequestsPanel">Мои заявки <span class="store-notification" id="storeOwnBadge">0</span></button>
             <button type="button" class="secondary-button" data-store-panel="storeHistoryPanel">Журнал</button>
             <details id="storeManagement" data-store-admin hidden><summary class="secondary-button">Управление хранилищем <span class="store-notification" id="storeManageBadge">0</span> ▾</summary><div class="store-management-menu"><button type="button" class="secondary-button" data-store-panel="storeAdminRequests">На рассмотрении <span class="store-notification" id="storePendingBadge">0</span></button><button type="button" class="secondary-button" id="storeKeeper">Учёт кладовщика</button><button type="button" class="secondary-button" data-store-panel="storeAddForm">Добавить предмет</button></div></details>
           </div>
+          <div id="storeSectionTabs" class="store-tabs" role="tablist" aria-label="Раздел кладовой"><button type="button" id="storeTabMaterials" class="store-tab active" role="tab" aria-selected="true">Материалы</button><button type="button" id="storeTabProducts" class="store-tab" role="tab" aria-selected="false">Готовая продукция</button></div>
           <div id="storeModes" class="store-actions"><button type="button" class="secondary-button" id="storeTake">↓ Получить ресурсы</button><button type="button" class="secondary-button" id="storeGive">↑ Пополнить запасы</button></div>
           <div id="storeInventory" class="store-inventory"><div class="store-inventory-main"><div class="panel store-toolbar">
             <label>Поиск предмета<input type="search" id="storeSearch" placeholder="Например: железная руда"></label>
@@ -664,7 +664,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="store-icons.js?v=296"></script>
   <script src="store-products.js?v=296"></script>
-  <script src="app.js?v=2961"></script>
+  <script src="app.js?v=2962"></script>
   <script>
   (()=>{const d=document.getElementById('craftShowDirectory'),c=document.getElementById('craftShowCalculator'),area=document.getElementById('craftDirectoryArea'),calc=document.getElementById('craftCalculator');if(!d||!c||!area||!calc)return;
   d.addEventListener('click',()=>{writeRoute('crafts','directory');area.hidden=false;calc.hidden=true;document.querySelector('#page-crafts .page-title-block').hidden=false;d.classList.add('craft-switch-active');c.classList.remove('craft-switch-active')});

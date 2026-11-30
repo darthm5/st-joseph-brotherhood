@@ -33,6 +33,7 @@
 <style>.draft-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:8px 0 14px}.draft-status{color:inherit;opacity:.8}.draft-bar button{font-size:.85em}</style>
 <link rel="stylesheet" href="theme/journal.css?v=2977">
 <link rel="stylesheet" href="theme/guide.css?v=2978">
+<link rel="stylesheet" href="theme/backup.css?v=298">
 </head>
 <body>
   <div class="site-shell">
@@ -72,7 +73,7 @@
       <div class="sidebar-bottom">
         <div class="motto">LABOR ET FIDES</div>
         <div class="motto-translation">Труд и вера</div>
-        <div class="sidebar-version">Резиденция · версия 2.9.7.8</div>
+        <div class="sidebar-version">Резиденция · версия 2.9.8</div>
       </div>
     </aside>
 
@@ -626,7 +627,7 @@
           <p id="adminNotice" class="members-message" role="status" aria-live="polite">Проверяем права доступа…</p>
           <div id="adminPanel" hidden>
             <div class="admin-seal-line"><span aria-hidden="true">♜</span><div><strong>Полномочия совета</strong><small>Административный доступ</small></div></div>
-            <div class="admin-tabs" aria-label="Разделы канцелярии"><button type="button" data-admin-tab="members" aria-pressed="true">Участники</button><button type="button" data-admin-tab="applications" aria-pressed="false" id="adminApplications">Заявки</button><button type="button" data-admin-tab="ranks" aria-pressed="false">Звания</button><button type="button" data-admin-tab="awards" aria-pressed="false">Награды</button><button type="button" data-admin-tab="audit" aria-pressed="false">Журнал действий</button></div>
+            <div class="admin-tabs" aria-label="Разделы канцелярии"><button type="button" data-admin-tab="members" aria-pressed="true">Участники</button><button type="button" data-admin-tab="applications" aria-pressed="false" id="adminApplications">Заявки</button><button type="button" data-admin-tab="ranks" aria-pressed="false">Звания</button><button type="button" data-admin-tab="awards" aria-pressed="false">Награды</button><button type="button" data-admin-tab="audit" aria-pressed="false">Журнал действий</button><button type="button" data-admin-tab="backup" aria-pressed="false">Резервные копии</button></div>
             <div id="adminDirectory">
             <div class="members-tools panel"><label for="adminFilter">Показать</label>
               <input id="adminSearch" type="search" placeholder="Поиск по имени или Discord" aria-label="Поиск участника"><select id="adminFilter"><option value="all">Всех зарегистрированных</option><option value="pending">Ожидающих решения</option><option value="approved">Принятых</option><option value="rejected">Отклонённых</option></select>
@@ -676,7 +677,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="store-icons.js?v=296"></script>
   <script src="store-products.js?v=296"></script>
-  <script src="app.js?v=2978"></script>
+  <script src="app.js?v=298"></script>
   <script>
   (()=>{const d=document.getElementById('craftShowDirectory'),c=document.getElementById('craftShowCalculator'),area=document.getElementById('craftDirectoryArea'),calc=document.getElementById('craftCalculator');if(!d||!c||!area||!calc)return;
   d.addEventListener('click',()=>{writeRoute('crafts','directory');area.hidden=false;calc.hidden=true;document.querySelector('#page-crafts .page-title-block').hidden=false;d.classList.add('craft-switch-active');c.classList.remove('craft-switch-active')});
@@ -689,5 +690,6 @@
 <script src="global-search.js?v=2972"></script>
 <dialog id="guideDialog" class="guide-dialog" aria-labelledby="guideTitle"><header><h2 id="guideTitle">Путеводитель по резиденции</h2><button type="button" class="secondary-button" id="guideClose" aria-label="Закрыть">×</button></header><p>Добро пожаловать, брат или сестра! Освойте резиденцию в удобном темпе.</p><h3>Первые шаги</h3><progress id="guideProgress" value="0" max="1" aria-label="Прогресс знакомства"></progress><p id="guideCount" aria-live="polite"></p><div id="guideSteps"></div><h3>Разделы резиденции</h3><div id="guideSections"></div><p class="store-muted">Доступ к разделам зависит от вашего ранга. Отметки сохраняются в этом браузере.</p><p id="guideError" role="status"></p><button type="button" class="secondary-button" id="guideReset">Сбросить отметки</button></dialog>
 <script src="guide.js?v=2978"></script>
+<script src="backup.js?v=298"></script>
 </body>
 </html>

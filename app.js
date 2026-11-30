@@ -633,6 +633,7 @@ function adminShowTab(tab){
  if(!directory.hidden){adminFilter.value=tab==='applications'?'pending':'all';renderAdminList();return;}
  const panel=element('div','panel admin-extra-panel');extra.append(panel);
  if(tab==='audit'){adminAudit294(panel);return;}
+ if(tab==='backup'){adminBackup298(panel);return;}
  if(tab==='ranks'){
   panel.append(element('h2','','Иерархия братства'),element('p','members-message','Административные права предоставляются от Гильдмастера и выше.'));
   for(const rank of adminRanks){const row=element('div','admin-rank-row');row.append(element('strong','',rank),element('span','',String(adminProfiles.filter(p=>p.membership_status==='approved'&&p.game_rank===rank).length)+' участников'));panel.append(row);}

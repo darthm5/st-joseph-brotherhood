@@ -35,6 +35,8 @@
 <link rel="stylesheet" href="theme/guide.css?v=2978">
 <link rel="stylesheet" href="theme/backup.css?v=298">
 <style>.expel-member-button{color:#a52d25!important;border-color:#a52d25!important;font-weight:700}</style>
+<link rel="stylesheet" href="theme/night310.css?v=310">
+<script src="theme310.js?v=310"></script>
 </head>
 <body>
   <div class="site-shell">
@@ -48,6 +50,13 @@
         </div>
       </div>
 
+        <div class="topbar-actions sidebar-tools">
+<button type="button" id="globalSearchOpen" class="secondary-button" hidden>⌕ Поиск <small>Ctrl+K</small></button>
+<button id="notice293Bell" class="secondary-button" hidden aria-label="Уведомления">🔔 Уведомления <span id="notice293Count"></span></button>
+          <button type="button" id="themeToggle" class="secondary-button" aria-pressed="false">☾ Ночная тема</button>
+          <span class="status-dot"></span><span class="status-text">Резиденция открыта</span>
+          <button class="discord-button" id="discordLogin"><span class="discord-mark">◉</span> Войти через Discord</button>
+        </div>
       <nav class="guild-nav" aria-label="Главное меню">
 <details class="guild-nav-group" open><summary class="nav-caption ">Резиденция</summary><div class="main-nav"><button class="nav-item active" data-page="home"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11L12 3l9 8M5 10v11h14V10M10 21v-7h4v7"/></svg></span>Главная</button>
 <button class="nav-item" data-page="profile"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4 21v-2a8 8 0 0 1 16 0v2"/></svg></span>Мой кабинет</button>
@@ -74,7 +83,7 @@
       <div class="sidebar-bottom">
         <div class="motto">LABOR ET FIDES</div>
         <div class="motto-translation">Труд и вера</div>
-        <div class="sidebar-version">Резиденция · версия 3.0.1</div>
+        <div class="sidebar-version">Резиденция · версия 3.1.0</div>
       </div>
     </aside>
 
@@ -82,12 +91,7 @@
       <header class="topbar">
         <button class="mobile-menu" id="mobileMenu" aria-controls="sidebar" aria-expanded="false" aria-label="Открыть меню">☰</button>
         <div class="breadcrumbs"><span>Братство</span><b>/</b><strong id="breadcrumbCurrent">Главная</strong></div>
-        <div class="topbar-actions">
-<button type="button" id="globalSearchOpen" class="secondary-button" hidden>⌕ Поиск <small>Ctrl+K</small></button>
-<button id="notice293Bell" class="secondary-button" hidden aria-label="Уведомления">🔔 Уведомления <span id="notice293Count"></span></button>
-          <span class="status-dot"></span><span class="status-text">Резиденция открыта</span>
-          <button class="discord-button" id="discordLogin"><span class="discord-mark">◉</span> Войти через Discord</button>
-        </div>
+
       </header>
 
       <div class="content-wrap">
@@ -279,6 +283,7 @@
             <label for="directorySort">Сортировка специалистов</label><select id="directorySort"><option value="desc">Высший уровень сначала</option><option value="asc">Низший уровень сначала</option></select>
             <button type="button" class="secondary-button" id="directoryBack" hidden>← Все специализации</button>
           </div>
+          <article class="panel directory-radar" id="directoryRadar" hidden></article>
           <p id="directoryMessage" class="members-message" role="status"></p><div id="directoryGrid" class="directory-grid"></div>
           <article id="directoryDetails" class="panel member-details" hidden><button type="button" class="secondary-button" id="directoryCloseMember">← Вернуться к специалистам</button><div id="directoryDetailsBody" class="member-details-body"></div></article>
           </div>
@@ -678,7 +683,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="store-icons.js?v=296"></script>
   <script src="store-products.js?v=296"></script>
-  <script src="app.js?v=301"></script>
+  <script src="app.js?v=310"></script>
   <script>
   (()=>{const d=document.getElementById('craftShowDirectory'),c=document.getElementById('craftShowCalculator'),area=document.getElementById('craftDirectoryArea'),calc=document.getElementById('craftCalculator');if(!d||!c||!area||!calc)return;
   d.addEventListener('click',()=>{writeRoute('crafts','directory');area.hidden=false;calc.hidden=true;document.querySelector('#page-crafts .page-title-block').hidden=false;d.classList.add('craft-switch-active');c.classList.remove('craft-switch-active')});

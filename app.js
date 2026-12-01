@@ -806,7 +806,27 @@ function directoryMemberDetails(p) {
   directoryGrid.hidden = true;
   directoryDetails.scrollIntoView({behavior:"smooth",block:"start"});
 }
+function renderDirectoryRadar() {
+  const root=document.getElementById('directoryRadar');
+  root.hidden=!!directoryCategory; root.replaceChildren(); if(root.hidden)return;
+  const jobs=directoryKind==='jobs', names=jobs?JOB_NAMES:MASTERY_NAMES, min=jobs?1:4;
+  const counts=names.map(name=>new Set(directoryEntry(name).filter(x=>x.level>=min).map(x=>x.p.id)).size);
+  root.append(element('h2','',jobs?'Работы братства':'Мастерства братства'));
+  root.append(element('p','radar-note',jobs?'Количество участников по каждой работе · все уровни':'Количество участников по каждому мастерству · уровень 4 и выше'));
+  const ns='http://www.w3.org/2000/svg', svg=document.createElementNS(ns,'svg');
+  svg.setAttribute('viewBox','0 0 640 410');svg.setAttribute('role','img');svg.setAttribute('aria-label',names.map((n,i)=>n+': '+counts[i]).join(', '));
+  const node=(tag,attrs,text)=>{const el=document.createElementNS(ns,tag);Object.entries(attrs).forEach(([k,v])=>el.setAttribute(k,v));if(text!==undefined)el.textContent=text;svg.append(el);return el;};
+  const max=Math.max(1,...counts), point=(i,r)=>[320+Math.sin(i*2*Math.PI/names.length)*r,205-Math.cos(i*2*Math.PI/names.length)*r];
+  const polygon=r=>names.map((_,i)=>point(i,r).join(',')).join(' ');
+  for(let j=1;j<=4;j++)node('polygon',{points:polygon(140*j/4),class:'radar-grid'});
+  names.forEach((name,i)=>{const [x,y]=point(i,140);node('line',{x1:320,y1:205,x2:x,y2:y,class:'radar-grid'});const [lx,ly]=point(i,169);node('text',{x:lx,y:ly,'text-anchor':Math.abs(lx-320)<10?'middle':lx>320?'start':'end',class:'radar-label'},name+' '+counts[i]);});
+  node('polygon',{points:counts.map((n,i)=>point(i,140*n/max).join(',')).join(' '),class:'radar-shape'});
+  counts.forEach((n,i)=>{const [cx,cy]=point(i,140*n/max);node('circle',{cx,cy,r:4,class:'radar-dot'});});
+  root.append(svg); const legend=element('div','radar-legend');names.forEach((name,i)=>{const item=element('span','');item.append(element('span','',name),element('strong','',String(counts[i])));legend.append(item);});root.append(legend);
+  root.append(element('p','radar-note','Учитываются только принятые участники. Шкала: 0–'+max+' чел. Диаграмма не зависит от фильтров списка.'));
+}
 function renderDirectory() {
+  renderDirectoryRadar();
   directoryDetails.hidden = true;
   directoryGrid.hidden = false;
   document.getElementById("directoryLevelValue").textContent = directoryLevel.value;
@@ -849,7 +869,7 @@ function renderDirectory() {
   }
 }
 async function loadDirectory() {
-  const seq=++directorySequence;directoryProfiles=[];directoryGrid.replaceChildren();directoryMessage.textContent="";
+  const seq=++directorySequence;document.getElementById("directoryRadar").hidden=true;directoryProfiles=[];directoryGrid.replaceChildren();directoryMessage.textContent="";
   if (!currentSession?.user || !supabaseClient) {directoryMessage.textContent="Войдите через Discord.";return;}
   const {data,error}=await supabaseClient.from("profiles").select("id,character_first_name,character_last_name,character_age,profession,crafts,jobs,masteries,about,character_photo_url,membership_status,game_rank").eq("membership_status","approved");
   if (seq!==directorySequence || !currentSession?.user) return;

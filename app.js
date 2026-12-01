@@ -808,7 +808,7 @@ function directoryMemberDetails(p) {
 }
 function renderDirectoryRadar() {
   const root=document.getElementById('directoryRadar');
-  root.hidden=!!directoryCategory; root.replaceChildren(); if(root.hidden)return;
+  root.hidden=!!directoryCategory; root.parentElement.classList.toggle('directory-overview',!directoryCategory); root.replaceChildren(); if(root.hidden)return;
   const jobs=directoryKind==='jobs', names=jobs?JOB_NAMES:MASTERY_NAMES, min=jobs?1:4;
   const counts=names.map(name=>new Set(directoryEntry(name).filter(x=>x.level>=min).map(x=>x.p.id)).size);
   root.append(element('h2','',jobs?'Работы братства':'Мастерства братства'));
@@ -845,7 +845,7 @@ function renderDirectory() {
       const button=element("button","directory-category"); button.type="button";
       button.append(element("span","directory-category-icon",directoryKind==="jobs"?"⚒":(["⚒","🛡","✂","🏹","💎","🪚","⚗","🍲","🍺"][MASTERY_NAMES.indexOf(name)]||"⚒")));
       button.append(element("strong","",name));
-      button.append(element("small","","Мастеров: "+matches.length));
+      button.append(element("small","",(directoryKind==="jobs"?"Работников: ":"Мастеров: ")+matches.length));
       button.addEventListener("click",()=>{directoryCategory=name;directorySearch.value="";renderDirectory();});
       directoryGrid.append(button);
     }

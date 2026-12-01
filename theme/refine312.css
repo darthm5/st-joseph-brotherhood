@@ -1,0 +1,23 @@
+/* v3.1.2 — warehouse night surfaces and original item artwork */
+html[data-theme=night] #page-storehouse{--store-paper:#22241e;--store-line:#514b39;color:#eee5d0}
+html[data-theme=night] #page-storehouse :is(.page-title-block,.store-basket,.treasury-form,.treasury-section,.store-management-menu,.store-item,.treasury-row){background:#22241e!important;border-color:#514b39!important;box-shadow:none!important;color:#eee5d0}
+html[data-theme=night] #page-storehouse :is(.store-toolbar,.store-section){background:transparent!important;box-shadow:none!important}
+html[data-theme=night] #page-storehouse :is(.store-tab,.secondary-button,.store-direction label){background:#292b23!important;color:#eee5d0!important;border-color:#514b39!important;box-shadow:none!important}
+html[data-theme=night] #page-storehouse :is(.store-tab.active,.store-action-active,[aria-expanded=true].secondary-button,.store-direction label:has(input:checked)){background:#493b25!important;color:#fff0d0!important;border-color:#b89a60!important}
+html[data-theme=night] #page-storehouse .store-tile{background:#24261f!important;border-color:#514b39!important;box-shadow:none!important;color:#eee5d0!important;opacity:1!important;filter:none!important}
+html[data-theme=night] #page-storehouse .store-tile:disabled{background:#1b1d18!important;border-style:dashed;cursor:default}
+html[data-theme=night] #page-storehouse .store-tile:disabled strong{color:#aaa18d}
+html[data-theme=night] #page-storehouse .store-tile:disabled b{color:#b6ad98;background:#20221c!important}
+html[data-theme=night] #page-storehouse .store-tile:is(.selected,:not(:disabled):hover){border-color:#c8a66a!important;outline:1px solid #c8a66a;outline-offset:-2px}
+html[data-theme=night] #page-storehouse .store-tile .store-tile-visual,html[data-theme=night] #page-storehouse .store-tile .store-tile-visual img{mix-blend-mode:normal!important;filter:none!important;opacity:1!important}
+html[data-theme=night] #page-storehouse .store-tile b{background:#302b20;color:#f0dfb8;border-color:#66563a}
+html[data-theme=night] #page-storehouse :is(.store-basket-row,.store-basket h2,#storeBasketCount,.treasury-row){border-color:#514b39!important}
+html[data-theme=night] #page-storehouse :is(.store-muted,.treasury-meta,.store-toolbar label){color:#c6bda8!important}
+html[data-theme=night] #page-storehouse #storeOwnRequests .store-request-new{background:#353021!important;border-left:4px solid #b89a60!important}
+html[data-theme=night] #page-storehouse .treasury-negative{color:#efa49a!important}
+html[data-theme=night] #page-storehouse .treasury-positive{color:#a9d09b!important}
+html[data-theme=night] #page-home .home272-hero{background-image:url(welcome-banner-night.webp)!important;background-color:#101821}
+.sidebar .brand-night-art{display:none;width:100%;height:auto;object-fit:contain;border-radius:4px}
+html[data-theme=night] .sidebar .brand{display:block;padding:5px 0 12px}
+html[data-theme=night] .sidebar .brand :is(.crest,.brand-copy){display:none}
+html[data-theme=night] .sidebar .brand-night-art{display:block}

@@ -1180,3 +1180,11 @@
 #craftEmbedded.craft-v252 .craft252-pagehead::after{content:'◆';position:absolute;bottom:-8px;right:0;color:#b79560;font-size:12px;background:#29221d;padding-left:6px}
 #craftEmbedded.craft-v252 .craft252-catalogue>h3,#craftEmbedded.craft-v252 .craft252-order>h3{display:flex;align-items:center;padding-bottom:10px;border-bottom:1px solid #70563a}
 #craftEmbedded.craft-v252 .craft252-nav-btn{border:1px solid #a0804e;box-shadow:inset 0 0 0 4px #2a211b,inset 0 0 0 5px #775c3c,0 4px 12px #0003}
+
+/* v3.1.5: respect the site's explicit day theme in the workshop landing screen. */
+#craftEmbedded[data-theme="light"].craft-v252 .craft252-home h2{color:#3b2b1d!important}
+#craftEmbedded[data-theme="light"].craft-v252 .craft252-home p{color:#66533e!important}
+#craftEmbedded[data-theme="light"].craft-v252 .craft252-nav-btn{background:linear-gradient(160deg,#f8efd9,#e8d7b6)!important;color:#49331f!important;border-color:#a77b3f!important;box-shadow:inset 0 1px #fff8e8,0 4px 12px #3b291522!important}
+#craftEmbedded[data-theme="light"].craft-v252 .craft252-nav-btn small{color:#70583b!important}
+#craftEmbedded[data-theme="light"].craft-v252 .craft252-nav-icon{color:#94672f!important}
+#craftEmbedded[data-theme="light"].craft-v252 .craft252-nav-btn:hover{background:linear-gradient(160deg,#fff7e7,#efdfbf)!important}

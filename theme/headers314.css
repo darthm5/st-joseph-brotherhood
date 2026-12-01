@@ -1,0 +1,8 @@
+/* Shared page heading in both themes. */
+.site-shell .page > .page-title-block {background:none!important;box-shadow:none!important;border:0!important;border-bottom:3px double #ad8b55!important;border-radius:0!important;padding:10px 0 12px!important;margin:0 0 18px!important;}
+.site-shell .page > .page-title-block h1 {font-family:Georgia,"Times New Roman",serif;font-size:clamp(30px,3vw,42px);line-height:1.12;margin:8px 0 10px;letter-spacing:-.4px;}
+.site-shell .page > .page-title-block p {font:14px/1.55 Inter,Arial,sans-serif;margin:0;}
+.site-shell .page > .page-title-block .eyebrow {font-size:11px;line-height:1.4;letter-spacing:1.3px;}
+html[data-theme=night] .site-shell .page > .page-title-block {border-bottom-color:var(--line)!important;}
+.ui-prefs-reset {align-self:center;justify-self:start;white-space:normal;font-size:12px!important;min-height:34px;padding:6px 10px!important;}
+.map-side > .ui-prefs-reset {margin:8px 0;}

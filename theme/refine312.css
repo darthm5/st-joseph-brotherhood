@@ -1,6 +1,6 @@
 /* v3.1.2 — warehouse night surfaces and original item artwork */
 html[data-theme=night] #page-storehouse{--store-paper:#22241e;--store-line:#514b39;color:#eee5d0}
-html[data-theme=night] #page-storehouse :is(.page-title-block,.store-basket,.treasury-form,.treasury-section,.store-management-menu,.store-item,.treasury-row){background:#22241e!important;border-color:#514b39!important;box-shadow:none!important;color:#eee5d0}
+html[data-theme=night] #page-storehouse :is(.store-basket,.treasury-form,.treasury-section,.store-management-menu,.store-item,.treasury-row){background:#22241e!important;border-color:#514b39!important;box-shadow:none!important;color:#eee5d0}
 html[data-theme=night] #page-storehouse :is(.store-toolbar,.store-section){background:transparent!important;box-shadow:none!important}
 html[data-theme=night] #page-storehouse :is(.store-tab,.secondary-button,.store-direction label){background:#292b23!important;color:#eee5d0!important;border-color:#514b39!important;box-shadow:none!important}
 html[data-theme=night] #page-storehouse :is(.store-tab.active,.store-action-active,[aria-expanded=true].secondary-button,.store-direction label:has(input:checked)){background:#493b25!important;color:#fff0d0!important;border-color:#b89a60!important}

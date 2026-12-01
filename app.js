@@ -2980,7 +2980,16 @@ for(const type of ['input','change'])document.addEventListener(type,e=>{if((uiPr
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.matches('[data-calendar-panel],#calendarBoardButton,[data-tr-tab],[data-store-panel],[data-work-panel],[data-market-type],#storeBackStock,#storeTabMaterials,#storeTabProducts,#memberCardsMode,#memberListMode,#workTabPublic,#guildMapZoomIn,#guildMapZoomOut,#guildMapZoomReset,#marketAll,#marketTradeMode,#marketShopMode,#craftShowDirectory,#craftShowCalculator,#propertyTabs button'))uiPrefsCapture();});
 gm('guildMapViewport').addEventListener('wheel',()=>uiPrefsCapture(),{passive:true});
 gm('guildMapViewport').addEventListener('scroll',()=>{if(uiPrefsPage==='map')uiPrefsCapture();},{passive:true});
-for(const page of Object.keys(uiPrefsFields)){const host=document.querySelector('#page-'+(page==='info'?'info':page)+' .page-title-block');if(!host)continue;const b=document.createElement('button');b.type='button';b.className='secondary-button ui-prefs-reset';b.textContent='Сбросить фильтры';b.onclick=()=>{uiPrefsScope();delete uiPrefsData[page];uiPrefsSave();const route=readRoute();navigate(page,route.page===page?route.sub:'',true);};host.append(b);}
+// Reset only the filters in the current toolbar, without navigating away.
+const uiResetGroups=[['members','memberSearch memberRankFilter memberCraftFilter','.members-tools'],['crafts','directorySearch directoryLevel directorySort','.directory-controls'],['treasury','trSearch trDirection','.tr-filter'],['treasury','trRankPeriod','.tr-filter'],['storehouse','storeSearch storeCategory storeOnlyAvailable','.store-toolbar'],['market','marketFilterType marketFilterCategory marketCraft marketSort marketSearch','.market-filters'],['market','shopSearch shopCraft shopSort','.market-filters'],['work','workSearch workActionFilter workStatusFilter workTypeFilter','.work283-filters'],['calendar','calendarFilter','.cal-list-head'],['property','propertySearch propertyFilter','.property-actions'],['info','librarySearch','.library-toolbar'],['chronicle','chronSearch chronYear','.chron-filters'],['ratusha','decreeSearch decreeStatusFilter','.hall-filters'],['map','guildMapSearch guildMapFilter guildMapShowMarkers guildMapShowRoutes guildMapShowMineOnly','.map-side'],['management','adminSearch adminFilter','.members-tools']];
+for(const [page,fields,selector] of uiResetGroups){
+ const ids=fields.split(' ').filter(id=>document.getElementById(id));
+ const host=ids.map(id=>document.getElementById(id).closest(selector)).find(Boolean);if(!host)continue;
+ const b=document.createElement('button');b.type='button';b.className='secondary-button ui-prefs-reset';b.textContent='Сбросить фильтры';
+ b.onclick=()=>{if(!canVisit(page))return;uiPrefsScope();for(const id of ids){uiPrefsApply(id,uiPrefsDefaults.get(id));if(uiPrefsData[page]?.fields)delete uiPrefsData[page].fields[id];}uiPrefsSave();for(const id of ids){const e=document.getElementById(id);e.dispatchEvent(new Event(e.matches('select,input[type=checkbox]')?'change':'input',{bubbles:true}));}uiPrefsCapture();};
+ if(page==='map')document.getElementById('guildMapFilter').after(b);else host.append(b);
+}
+
 
 // v2.9.7.5 — local, account- and record-scoped drafts.
 const draftForms={libraryEditor:'info',chronEditor:'chronicle',decreeEditor:'ratusha',petitionEditor:'ratusha',workCreatePanel:'work'};

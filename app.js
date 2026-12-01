@@ -1630,7 +1630,7 @@ function calRender(){
  const offset=(new Date(year,month,1).getDay()+6)%7;for(let i=0;i<offset;i++)grid.append(calNode('div','', 'calendar-empty'));
  const last=new Date(year,month+1,0).getDate();for(let day=1;day<=last;day++){
   const count=calEvents.filter(ev=>{const dt=new Date(ev.starts_at);return dt.getFullYear()===year&&dt.getMonth()===month&&dt.getDate()===day&&ev.status==='scheduled';}).length;
-  const btn=calNode('button',null,'calendar-cell'+(day===calDay?' selected':'')+(count?' has-events':''));btn.type='button';btn.append(calNode('span',String(day)));if(count){const dot=calNode('small','•','cal-dot');dot.title='Событий: '+count;btn.append(dot);}btn.setAttribute('aria-pressed',String(day===calDay));btn.addEventListener('click',()=>{calDay=day;calRender();});grid.append(btn);
+  const today=new Date(),isToday=day===today.getDate()&&month===today.getMonth()&&year===today.getFullYear();const btn=calNode('button',null,'calendar-cell'+(day===calDay?' selected':'')+(isToday?' today':'')+(count?' has-events':''));btn.type='button';btn.append(calNode('span',String(day)));if(count){const dot=calNode('small','•','cal-dot');dot.title='Событий: '+count;btn.append(dot);}btn.setAttribute('aria-pressed',String(day===calDay));btn.addEventListener('click',()=>{calDay=day;calRender();});grid.append(btn);
  }
  const dayEvents=calEvents.filter(ev=>{const dt=new Date(ev.starts_at);return dt.getFullYear()===year&&dt.getMonth()===month&&dt.getDate()===calDay;});
  calEl('calendarDayHeading').textContent='События на '+calDay+' '+calMonth.toLocaleDateString('ru-RU',{month:'long'});calFill(calEl('calendarDayEvents'),dayEvents,'На этот день мероприятий нет.');

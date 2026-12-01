@@ -6,3 +6,9 @@
 - Два HTML: нет повторяющихся ID и отсутствующих локальных script/link/img.
 - Chromium запускается, но навигация на локальный HTTP заблокирована политикой среды. Полноценные сценарии, дизайн, производительность и RLS на действующей базе не подтверждены.
 - SQL и бизнес-логика не изменены.
+
+
+## v3.1.5 follow-up
+- Fixed light-theme text and navigation cards on the workshop landing screen.
+- Added a separate current-day marker in the calendar, independent of the selected day.
+- Added night-theme calendar colors and a clear gold current-day indicator.

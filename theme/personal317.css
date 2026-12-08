@@ -65,3 +65,18 @@ html[data-theme=night] #personalStock317,html[data-theme=night] .stock319-dialog
 #personalStock317 .stock-activity select,#personalStock317 .stock-activity input{width:100%;min-width:0;box-sizing:border-box;background:var(--stock-bg);color:var(--stock-ink);border:1px solid var(--stock-edge);border-radius:6px;padding:9px}
 #personalStock317 .stock-activity-actions{display:flex;flex-wrap:wrap;gap:8px;border-top:1px solid var(--stock-edge);padding-top:12px}
 @media(max-width:480px){#personalStock317 .stock-activity{padding:12px}#personalStock317 .stock-activity-line{grid-template-columns:minmax(0,1fr) 75px 36px;gap:5px}}
+/* 3.2.1 — inventory groups and shared treasury presentation */
+#personalStock317 .personal317-list{display:block}
+#personalStock317 .stock321-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin:12px 0}
+#personalStock317 .personal317-row{min-height:190px;border-radius:8px;align-items:center;gap:8px}
+#personalStock317 .personal317-row img,#personalStock317 .personal318-placeholder{width:100px;height:100px;max-width:100%;object-fit:contain}
+#personalStock317 .personal317-row span{font-size:13px}
+#personalStock317 .stock321-absent{margin-top:18px;border:1px solid var(--stock-edge);border-radius:8px;padding:12px;color:var(--stock-ink)}
+#personalStock317 .stock321-absent summary{cursor:pointer;font-weight:600;padding:6px}
+#personalStock317 .tr-filter{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:12px 0}
+#personalStock317 .tr-filter input,#personalStock317 .tr-filter select{min-height:36px;min-width:130px;max-width:100%;box-sizing:border-box;padding:7px 10px;border:1px solid var(--stock-edge);border-radius:5px;background:var(--stock-bg);color:var(--stock-ink)}
+#personalStock317 .stock321-chips{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0}
+#personalStock317 .stock321-chips button[aria-pressed=true]{outline:2px solid var(--stock-accent)}
+#personalStock317 .stock321-amounts{display:flex;flex-direction:column;gap:4px;text-align:right;overflow-wrap:anywhere}
+#personalStock317 .stock-report .treasury-section{margin:0}
+@media(max-width:480px){#personalStock317 .stock321-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#personalStock317 .personal317-row img,#personalStock317 .personal318-placeholder{width:82px;height:82px}#personalStock317 .stock321-amounts{max-width:110px;font-size:12px}}

@@ -2373,7 +2373,7 @@ function councilRender(){
  for(const [level,name] of councilRanks){
   const group=councilNode('section',null,'council-tier');
   const heading=councilNode('div',null,'council-tier-heading');
-  heading.append(councilNode('span',String(level),'council-rank-number'),councilNode('h3',name)); if(accessState.rank===name){group.classList.add('council-current');heading.append(councilNode('span','Вы','council-you'));} const wages={7:50,6:40,3:20,2:10};heading.append(councilNode('span',wages[level]?wages[level]+' гр.':'Без жалования','council-wage'));
+  heading.append(councilNode('span',String(level),'council-rank-number'),councilNode('h3',name));
   const description=councilDescriptions.get(level)||'';
   if(description)heading.append(councilNode('p',description,'council-rank-description'));
   group.append(heading);

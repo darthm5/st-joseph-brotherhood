@@ -1867,10 +1867,10 @@ function chronRender(){
  for(const rec of rows){
   const year=rec.event_date.slice(0,4);
   if(year!==lastYear){root.append(libNode('div','Anno Domini '+year,'chron-year'));lastYear=year;i=0;}
-  const entry=libNode('article',null,'chron-entry chron-right');
+  const entry=libNode('article',null,'chron-entry '+(i++%2?'chron-left':'chron-right'));
   entry.append(libNode('span',null,'chron-marker'));
   const button=libNode('button',null,'chron-branch');button.type='button';
-  const img=rec.image_url&&libSafeImage(rec.image_url,rec.title,'chron-thumb');if(img)button.append(img);const text=libNode('span',null,'chron-card-text');text.append(libNode('time',chronDate(rec.event_date),'chron-date'),libNode('strong',rec.title),libNode('small','Читать запись →'));button.append(text);
+  const media=libNode('span',null,'chron-media');const fallback=libNode('span','✦','chron-media-fallback');media.append(fallback);const urls=[rec.image_url,...Array.from(String(rec.body||'').matchAll(/!\[[^\]]*\]\((https:\/\/[^\s)]+)\)/g),m=>m[1])].filter(Boolean);function nextImage(){while(urls.length){const img=libSafeImage(urls.shift(),rec.title,'chron-thumb');if(!img)continue;img.addEventListener('load',()=>{fallback.hidden=true});img.addEventListener('error',()=>{img.remove();fallback.hidden=false;nextImage()});media.append(img);return}}nextImage();button.append(media);const text=libNode('span',null,'chron-card-text');text.append(libNode('time',chronDate(rec.event_date),'chron-date'),libNode('strong',rec.title));if(rec.summary)text.append(libNode('span',rec.summary,'chron-preview'));text.append(libNode('small','Читать запись →'));button.append(text);
   button.addEventListener('click',()=>{chronScroll=window.scrollY;chronRead(rec.id);chronEl('chronReader').scrollIntoView({block:'start'});});entry.append(button);root.append(entry);
  }
 }

@@ -16,7 +16,7 @@ const pageInfo = {
   map: ["Карта", "Карта мира, поселения, маршруты и отмеченные места."],
   chronicle: ["Летопись", "История братства, важные события и памятные записи."],
   ratusha: ["Ратуша", "Открытые и тайные голосования братства."],
-  storehouse: ["Кладовая", "Общие запасы, материалы, имущество и движение ресурсов."],
+  storehouse: ["Мой склад", "Личные запасы."],
   management: ["Управление", "Инструменты администрации, роли, звания и настройки резиденции."]
 };
 
@@ -59,7 +59,7 @@ function restoreRoute() {
 }
 window.addEventListener('popstate',()=>{if(['approved','admin'].includes(accessState.mode))restoreRoute();});
 window.addEventListener('hashchange',()=>{if(['approved','admin'].includes(accessState.mode)&&location.hash.startsWith('#/'))restoreRoute();});
-const householdPages = new Set(['treasury','storehouse','market','property','map']);
+const householdPages = new Set(['treasury','market','property','map']);
 function householdAllowed(){return ['approved','admin'].includes(accessState.mode)&&['Глава гильдии','Старейшина гильдии','Казначей','Писарь','Купец','Десятник','Гильдмастер','Мастер','Подмастерье','Возница','Охрана','Последователь'].includes(accessState.rank);}
 function canVisit(page) {
   if(accessState.mode==='expelled')return page==='waiting';
@@ -190,7 +190,7 @@ function navigate(page,sub='',replace=false) {
   if (page === "members") pageLoad=loadMembers();
   if (page === "crafts") { loadDirectory(); document.getElementById(sub==='calculator'?'craftShowCalculator':'craftShowDirectory').click(); }
   if (page === "treasury") loadTreasury();
-  if (page === "storehouse") pageLoad=loadStorehouse();
+  if (page === "storehouse") pageLoad=window.personalStockOpen();
   if (page === "work") pageLoad=loadWork();
   if (page === "market") { marketOpenPanel(sub==='shop'?'shopPanel':null,true,true); if(sub!=='shop')pageLoad=loadMarket(); else pageLoad=shopLoad(); }
   if (page === "property") propertyLoad();
@@ -466,7 +466,7 @@ function pcRecords(root,rows,empty){root.replaceChildren();if(!rows.length)root.
 async function pcRender(p,uid,sequence){const allowed=['approved','admin'].includes(accessState.mode);const complete=!!(p.character_first_name?.trim()&&p.character_last_name?.trim());pc('pcCancel').hidden=true;pc('personalCabinet').hidden=!complete;profileForm.hidden=complete;if(!complete)return;
  pc('pcName').textContent=characterName(p);pc('pcRank').textContent=p.game_rank||'Кандидат';pc('pcProfession').textContent=[...(p.masteries||[]),...(p.jobs||[])].map(x=>x.name).join(' · ')||p.profession||'Занятие не указано';pc('pcMembership').textContent=pc('profileMembership').textContent;pc('pcAge').textContent=p.character_age?String(p.character_age):'Не указан';pc('pcDiscord').textContent=p.discord_username||'Discord';pc('pcBio').textContent=p.about||'История персонажа ещё не написана.';const photo=safePhoto(p.character_photo_url);pc('pcPortrait').hidden=!photo;pc('pcPortraitFallback').hidden=!!photo;if(photo)pc('pcPortrait').src=photo;else pc('pcPortrait').removeAttribute('src');pcSkills(pc('pcSkills'),p);pcSkills(pc('pcCraftSkills'),p);pcTab('about');pc('pcStats').hidden=!allowed;for(const b of document.querySelectorAll('[data-pc-tab]:not([data-pc-tab="about"])'))b.hidden=!allowed;pc('pcContribution').textContent='—';pc('pcCompleted').textContent='—';pc('pcDays').textContent=p.created_at&&Number.isFinite(Date.parse(p.created_at))?Math.max(0,Math.floor((Date.now()-Date.parse(p.created_at))/86400000)):'—';pcRecords(pc('pcWork'),[],'Загрузка…');pcRecords(pc('pcHistory'),[],'Загрузка…');if(!allowed)return;
  const date=x=>x?new Date(x).toLocaleDateString('ru-RU'):'';
- const results=await Promise.allSettled([(householdAllowed()?supabaseClient.from('treasury_transactions').select('amount,description,created_at').eq('member_id',uid).order('created_at',{ascending:false}).limit(1000):Promise.resolve({data:[]})),supabaseClient.from('work_tasks').select('title,status,created_at').eq('assigned_to',uid).order('created_at',{ascending:false}).limit(1000),(householdAllowed()?supabaseClient.from('storage_requests').select('comment,status,request_type,created_at').eq('user_id',uid).order('created_at',{ascending:false}).limit(100):Promise.resolve({data:[]})),(householdAllowed()?supabaseClient.from('storage_craft_batches').select('order_name,status,created_at').eq('user_id',uid).order('created_at',{ascending:false}).limit(100):Promise.resolve({data:[]}))]);
+ const results=await Promise.allSettled([(householdAllowed()?supabaseClient.from('treasury_transactions').select('amount,description,created_at').eq('member_id',uid).order('created_at',{ascending:false}).limit(1000):Promise.resolve({data:[]})),supabaseClient.from('work_tasks').select('title,status,created_at').eq('assigned_to',uid).order('created_at',{ascending:false}).limit(1000),Promise.resolve({data:[]}),Promise.resolve({data:[]})]);
  if(sequence!==profileLoadSequence||currentSession?.user?.id!==uid)return;const ok=i=>results[i].status==='fulfilled'&&!results[i].value.error;const rows=i=>ok(i)?results[i].value.data||[]:[];const tx=rows(0),tasks=rows(1),requests=rows(2),batches=rows(3);if(ok(0))pc('pcContribution').textContent=new Intl.NumberFormat('ru-RU').format(tx.reduce((a,t)=>a+Math.max(0,Number(t.amount)||0),0))+(tx.length===1000?'+':'');if(ok(1))pc('pcCompleted').textContent=tasks.filter(t=>t.status==='completed').length+(tasks.length===1000?'+':'');const work=tasks.filter(t=>['assigned','submitted'].includes(t.status)).map(t=>({title:t.title,meta:workStatusNames[t.status]}));for(const r of requests.filter(r=>r.status==='pending'))work.push({title:r.comment||'Заявка в кладовую',meta:'Кладовая · Ожидает'});for(const r of batches.filter(r=>r.status==='pending'))work.push({title:r.order_name||'Ремесленный заказ',meta:'Ресурсы · Ожидает'});pcRecords(pc('pcWork'),work,'Активных дел нет.');const history=[...tx.map(t=>({title:t.description||'Операция казны',meta:date(t.created_at)+' · '+t.amount+' грошей',at:t.created_at})),...tasks.filter(t=>t.status==='completed').map(t=>({title:t.title,meta:'Завершённое поручение',at:t.created_at})),...batches.map(t=>({title:t.order_name||'Ремесленная заявка',meta:date(t.created_at)+' · '+storeStatus(t.status),at:t.created_at}))].sort((a,b)=>String(b.at).localeCompare(String(a.at))).slice(0,20);pcRecords(pc('pcHistory'),history,'Записей пока нет.');if(results.some((_,i)=>!ok(i))){for(const id of ['pcWork','pcHistory'])pc(id).prepend(element('p','pc-muted','Часть сведений недоступна. Повторите вход в кабинет позже.'));}}
 
 // Member registry: read-only, loaded from Supabase using the logged-in session.
@@ -1852,7 +1852,7 @@ function chronShow(mode){
  chronEl('chronCreate').hidden=mode!=='timeline'||accessState.mode!=='admin';
  chronEl('chronRefresh').hidden=mode!=='timeline';
 }
-let chronKind='brotherhood';
+let chronKind='brotherhood',chronScroll=0;
 function chronRender(){
  const root=chronEl('chronTimeline');root.replaceChildren();
  const section=chronRecords.filter(r=>r.kind===chronKind);
@@ -1867,11 +1867,11 @@ function chronRender(){
  for(const rec of rows){
   const year=rec.event_date.slice(0,4);
   if(year!==lastYear){root.append(libNode('div','Anno Domini '+year,'chron-year'));lastYear=year;i=0;}
-  const entry=libNode('article',null,'chron-entry '+(i++%2?'chron-right':'chron-left'));
+  const entry=libNode('article',null,'chron-entry chron-right');
   entry.append(libNode('span',null,'chron-marker'));
   const button=libNode('button',null,'chron-branch');button.type='button';
-  button.append(libNode('time',chronDate(rec.event_date),'chron-date'),libNode('strong',rec.title));
-  button.addEventListener('click',()=>chronRead(rec.id));entry.append(button);root.append(entry);
+  const img=rec.image_url&&libSafeImage(rec.image_url,rec.title,'chron-thumb');if(img)button.append(img);const text=libNode('span',null,'chron-card-text');text.append(libNode('time',chronDate(rec.event_date),'chron-date'),libNode('strong',rec.title),libNode('small','Читать запись →'));button.append(text);
+  button.addEventListener('click',()=>{chronScroll=window.scrollY;chronRead(rec.id);chronEl('chronReader').scrollIntoView({block:'start'});});entry.append(button);root.append(entry);
  }
 }
 document.querySelectorAll('[data-chron-kind]').forEach(b=>b.addEventListener('click',()=>{
@@ -1885,7 +1885,7 @@ function chronRead(id){
  chronEl('chronReaderTitle').textContent=rec.title;
  chronEl('chronReaderSummary').textContent=rec.summary||'';
  const hero=chronEl('chronReaderImage');hero.hidden=true;hero.removeAttribute('src');
- if(rec.image_url){const safe=libSafeImage(rec.image_url,'Иллюстрация: '+rec.title);if(safe){hero.src=safe.src;hero.hidden=false;hero.onerror=()=>{hero.hidden=true;};}}
+ if(rec.image_url){const safe=libSafeImage(rec.image_url,'Иллюстрация: '+rec.title);if(safe){hero.src=safe.src;hero.hidden=false;hero.tabIndex=0;hero.onclick=()=>window.open(safe.src,'_blank','noopener,noreferrer');hero.onkeydown=e=>{if(e.key==='Enter')hero.click();};hero.onerror=()=>{hero.hidden=true;};}}
  libBody(rec.body,chronEl('chronReaderBody'));
  const actions=chronEl('chronReaderActions');actions.replaceChildren();
  if(accessState.mode==='admin'){
@@ -1921,7 +1921,7 @@ async function chronRpc(name,args,message){
  finally{chronSaving=false;chronEl('chronSave').disabled=false;}
 }
 chronEl('chronCreate').addEventListener('click',()=>chronEdit());
-chronEl('chronBack').addEventListener('click',()=>chronShow('timeline'));
+chronEl('chronBack').addEventListener('click',()=>{chronShow('timeline');requestAnimationFrame(()=>window.scrollTo(0,chronScroll));});
 chronEl('chronCancel').addEventListener('click',()=>chronShow(chronEditing?'reader':'timeline'));
 chronEl('chronRefresh').addEventListener('click',loadChronicle);
 chronEl('chronEditor').addEventListener('submit',async e=>{
@@ -2858,7 +2858,7 @@ async function revalidateAccess2921(){
       if(window.notice293Refresh)jobs.push(window.notice293Refresh());
       if(homePage.classList.contains("active-page")&&canVisit("home"))jobs.push(homePersonalLoad2971());
       if(householdAllowed()){
-        if(storehousePage.classList.contains('active-page'))jobs.push(storePollBadges());
+        
         if(document.getElementById('page-market')?.classList.contains('active-page')&&!marketBusy&&!marketEl('marketDetail').open&&marketPanel!=='marketCreatePanel'&&marketPanel!=='shopPanel')jobs.push(loadMarket());
         if(canVisit('property')){
           jobs.push(prPoll());
@@ -2931,7 +2931,6 @@ async function homePersonalLoad2971(){
  const checked=r=>{if(r.error)throw r.error;return r;};
  const tasks=[['Активные поручения',()=>count('work_tasks').eq('assigned_to',uid).in('status',['assigned','submitted']).then(checked).then(r=>r.count),()=>home272('homeMine').closest('button').click()]];
  if(household){
-  tasks.push(['Заявки на ресурсы',async()=>{const r=await Promise.all([count('storage_requests').eq('user_id',uid).eq('status','pending'),count('storage_craft_batches','token').eq('user_id',uid).eq('status','pending')]);return r.reduce((n,x)=>n+checked(x).count,0);},()=>{navigate('storehouse');storeOpenPanel('storeOwnRequestsPanel',false);}]);
   tasks.push(['Заявки в казну',()=>count('treasury_requests').eq('user_id',uid).eq('status','pending').then(checked).then(r=>r.count),()=>{navigate('treasury');trSelect('requests');}]);
   tasks.push(['Отклики на объявления',()=>count('market_reactions_v2822','position_id,market_ad_items!inner(id,market_ads!inner(author_id,status))').eq('market_ad_items.market_ads.author_id',uid).eq('market_ad_items.market_ads.status','active').eq('market_ad_items.closed_v2822',false).then(checked).then(r=>r.count),()=>{navigate('market','trade');marketOpenPanel('marketMinePanel',true);}]);
  }
@@ -2981,7 +2980,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
 gm('guildMapViewport').addEventListener('wheel',()=>uiPrefsCapture(),{passive:true});
 gm('guildMapViewport').addEventListener('scroll',()=>{if(uiPrefsPage==='map')uiPrefsCapture();},{passive:true});
 // Reset only the filters in the current toolbar, without navigating away.
-const uiResetGroups=[['members','memberSearch memberRankFilter memberCraftFilter','.members-tools'],['crafts','directorySearch directoryLevel directorySort','.directory-controls'],['treasury','trSearch trDirection','.tr-filter'],['treasury','trRankPeriod','.tr-filter'],['storehouse','storeSearch storeCategory storeOnlyAvailable','.store-toolbar'],['market','marketFilterType marketFilterCategory marketCraft marketSort marketSearch','.market-filters'],['market','shopSearch shopCraft shopSort','.market-filters'],['work','workSearch workActionFilter workStatusFilter workTypeFilter','.work283-filters'],['calendar','calendarFilter','.cal-list-head'],['property','propertySearch propertyFilter','.property-actions'],['info','librarySearch','.library-toolbar'],['chronicle','chronSearch chronYear','.chron-filters'],['ratusha','decreeSearch decreeStatusFilter','.hall-filters'],['map','guildMapSearch guildMapFilter guildMapShowMarkers guildMapShowRoutes guildMapShowMineOnly','.map-side'],['management','adminSearch adminFilter','.members-tools']];
+const uiResetGroups=[['members','memberSearch memberRankFilter memberCraftFilter','.members-tools'],['crafts','directorySearch directoryLevel directorySort','.directory-controls'],['treasury','trSearch trDirection','.tr-filter'],['treasury','trRankPeriod','.tr-filter'],['market','marketFilterType marketFilterCategory marketCraft marketSort marketSearch','.market-filters'],['market','shopSearch shopCraft shopSort','.market-filters'],['work','workSearch workActionFilter workStatusFilter workTypeFilter','.work283-filters'],['calendar','calendarFilter','.cal-list-head'],['property','propertySearch propertyFilter','.property-actions'],['info','librarySearch','.library-toolbar'],['chronicle','chronSearch chronYear','.chron-filters'],['ratusha','decreeSearch decreeStatusFilter','.hall-filters'],['map','guildMapSearch guildMapFilter guildMapShowMarkers guildMapShowRoutes guildMapShowMineOnly','.map-side'],['management','adminSearch adminFilter','.members-tools']];
 for(const [page,fields,selector] of uiResetGroups){
  const ids=fields.split(' ').filter(id=>document.getElementById(id));
  const host=ids.map(id=>document.getElementById(id).closest(selector)).find(Boolean);if(!host)continue;

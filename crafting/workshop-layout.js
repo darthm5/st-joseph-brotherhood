@@ -26,31 +26,11 @@
  const syncPriceCrafts=()=>{priceCrafts.replaceChildren();for(const orig of secs?.querySelectorAll('button[data-s]')||[]){const b=make('button','craft252-craft-btn',orig.textContent);b.type='button';b.dataset.s=orig.dataset.s;b.setAttribute('aria-pressed',orig.getAttribute('aria-pressed')||'false');b.addEventListener('click',()=>{orig.click();syncPriceCrafts()});priceCrafts.append(b)}};
  if(secs){secs.addEventListener('click',()=>requestAnimationFrame(syncPriceCrafts));syncPriceCrafts()}
  pricePage.append(prices);journalPage.append(journal);
- const stockTabs=make('div','craft252-stocktabs');stockPage.append(stockTabs);
- const personalBtn=make('button','craft252-stockbtn','Личный склад'),guildBtn=make('button','craft252-stockbtn','Склад братства');personalBtn.type=guildBtn.type='button';stockTabs.append(personalBtn,guildBtn);
- const personal=get('#craftPersonalStock')||get('#stock')?.closest('details'),guild=get('#craftGuildStock');
- const stockPanel=make('div','craft252-stockpanel');stockPage.append(stockPanel);
- if(personal)stockPanel.append(personal);if(guild)stockPanel.append(guild);
- const stockInfo=make('p','craft252-stockinfo','Личный склад можно редактировать. Склад братства загружается из кладовой и доступен только для просмотра.');stockPage.insertBefore(stockInfo,stockPanel);
- const refresh=make('button','craft252-refresh','↻ Обновить остатки');refresh.type='button';refresh.addEventListener('click',()=>get('#craftGuildRefresh')?.click());stockTabs.append(refresh);
- let stockMode='personal';const showStock=mode=>{if(mode==='guild'&&!householdAllowed())mode='personal';stockMode=mode;personalBtn.setAttribute('aria-pressed',String(mode==='personal'));guildBtn.setAttribute('aria-pressed',String(mode==='guild'));if(personal){personal.hidden=mode!=='personal';personal.open=mode==='personal';personal.style.display=mode==='personal'?'block':'none'}if(guild){guild.hidden=mode!=='guild';guild.open=mode==='guild';guild.style.display=mode==='guild'?'block':'none'}refresh.hidden=mode!=='guild';if(mode==='guild')get('#craftGuildRefresh')?.click()};personalBtn.addEventListener('click',()=>showStock('personal'));guildBtn.addEventListener('click',()=>showStock('guild'));showStock('personal');
- const syncAccess=()=>{const allowed=householdAllowed();guildBtn.hidden=!allowed;const radio=get('input[name=craftStockSource][value=guild]');if(radio){radio.disabled=!allowed;radio.closest('label').hidden=!allowed;}if(!allowed){showStock('personal');stockInfo.textContent='Личный склад можно редактировать.';}else stockInfo.textContent='Личный склад можно редактировать. Склад братства доступен только для просмотра.';};document.addEventListener('household-access-change',syncAccess);syncAccess();
- // Source selection lives in order details, before calculating. Reuse original radio controls.
- const source=get('.craft-stock-source');
+ const personal=get('#craftPersonalStock');
+ if(personal){stockPage.append(personal);personal.hidden=false;personal.open=true;}
+ const stockInfo=make('p','craft252-stockinfo','Запасы общие с разделом «Мой склад».');stockPage.prepend(stockInfo);
  const detail=get('#omore');if(detail)detail.hidden=true;
- if(source&&detail){
-   source.classList.add('craft254-source');
-   const title=make('strong','craft254-source-title','Источник ресурсов для расчёта');
-   source.prepend(title);
-   order.insertBefore(source,calcButton);
-   const preview=make('div','craft254-source-preview');preview.id='craft254SourcePreview';source.after(preview);
-   source.querySelector('strong:not(.craft254-source-title)')?.remove();
-   const refresh=source.querySelector('#craftGuildRefresh');
-   if(refresh)refresh.hidden=true;
-   source.querySelectorAll('input[name="craftStockSource"]').forEach(r=>r.addEventListener('change',()=>{
-     const st=get('#craftGuildStatus');if(st)st.textContent=r.value==='guild'?'Используются остатки склада братства; выдача требует одобрения.':'Используется личный склад.';
-   }));
- }
+ const source=get('.craft-stock-source');if(source)source.hidden=true;
  const back=make('button','craft252-back craft252-edit','← Изменить состав заказа');back.type='button';resultPage.append(back);back.addEventListener('click',()=>open('recipes'));
  const resultOrder=make('div','craft252-result-order');resultPage.append(resultOrder);
  const total=get('#bsum'),priceByItem=get('.craft-item-prices'),actions=get('#odone')?.parentElement;
@@ -82,7 +62,7 @@
   if(which==='result'){if(total)cost.append(total);if(priceByItem)cost.prepend(priceByItem);if(actions)completion.append(actions);calc.hidden=false}
   else {if(total)basket.append(total);if(priceByItem)basket.insertBefore(priceByItem,basket.querySelector('#omore'));if(actions)basket.append(actions)}
   if(which==='recipes')book.hidden=false;
-  if(which==='stock')showStock(stockMode);
+  
   if(which==='stock')document.dispatchEvent(new Event('craft-stock-layout-update'));
   if(which==='prices')prices.hidden=false;
   if(which==='journal')journal.hidden=false;

@@ -1,7 +1,7 @@
 (()=>{
  const el=id=>document.getElementById('notice293'+id), dialog=el('Dialog');
  const allowed=()=>['approved','admin'].includes(accessState.mode)&&!!currentSession?.user?.id;
- const labels={profile:'Братство',treasury:'Казна',storehouse:'Кладовая',work:'Работа',calendar:'Календарь'};
+ const labels={profile:'Братство',treasury:'Казна',work:'Работа',calendar:'Календарь'};
  let limit=30,seq=0,busy=false;
  const sections=()=>Object.keys(labels).filter(s=>canVisit(s));
  function reset(){++seq;el('Bell').hidden=!allowed();el('Count').textContent='';el('List').replaceChildren();el('Filter').value='all';el('Section').value='all';el('Group').checked=false;el('More').hidden=true;if(dialog.open)dialog.close();}

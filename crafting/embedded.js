@@ -1326,7 +1326,7 @@ function renderDone(b) {
   const o = O();
   doneBtn.hidden = !b.t.n;
   doneBtn.disabled = o.done;
-  if (o.guildReq) { doneBtn.disabled = !!o.done; undoBtn.hidden = true; doneBtn.textContent = o.done ? "Заказ выполнен ✓" : "Проверить одобрение и завершить"; doneNote.textContent = o.done ? "Ресурсы выданы через кладовую." : "Ожидается решение администрации по заявкам кладовой."; return; }
+  if (o.guildReq) { doneBtn.disabled = true; undoBtn.hidden = true; doneBtn.textContent = "Архивный заказ братства"; doneNote.textContent = "Старая заявка сохранена в истории; создайте новый личный заказ."; return; }
   if (window.SRC_FAC) { doneBtn.textContent = "Запросить ресурсы у братства"; doneNote.textContent = "Списание происходит только после одобрения заявок в кладовой."; undoBtn.hidden = true; return; }
   undoBtn.hidden = !(o.done && o.stockDelta);
   if (!doneBtn.dataset.armed)
@@ -1774,6 +1774,8 @@ window.CRAFT_ACCOUNT={
  snapshot:()=>JSON.parse(JSON.stringify({ledger:{P,stock,sec,orders,cur,off,sign,journal},favorites:[...favorites]})),
  empty:()=>({ledger:{P:{...DEF},stock:{},sec:'a',orders:[newOrder('Заказ 1')],cur:0,off:{},sign:'',journal:[]},favorites:[]}),
  apply(data){const s=data.ledger;P={...DEF,...s.P};stock=s.stock||{};sec=SECNAME[s.sec]?s.sec:'a';orders=cleanOrders(s.orders);cur=Math.max(0,Math.min(s.cur|0,orders.length-1));off=s.off||{};sign=s.sign||'';journal=Array.isArray(s.journal)?s.journal:[];favorites=new Set(data.favorites||[]);tab='all';cat='all';signEl.value=sign;document.querySelectorAll('[data-p]').forEach(i=>i.value=P[i.dataset.p]);recalc();renderOrderList();renderStatus();renderAll();},
+ stockEntries:()=>({...stock}),
+ setStockEntries(changes){for(const [k,v] of Object.entries(changes)){if(v>0)stock[k]=v;else delete stock[k];}renderStockInputs();renderOrder();save();},
  legacy:null
 };
 try{if(localStorage.getItem(KEY)||localStorage.getItem('forge-ledger-v3')||localStorage.getItem(FAV_KEY))window.CRAFT_ACCOUNT.legacy=window.CRAFT_ACCOUNT.snapshot()}catch(e){}
@@ -1827,146 +1829,4 @@ window.CRAFT_BRIDGE={ALLK,NAME,MAT,stockKeys:()=>showAll ? ALLK : secKeys(),tree
   update();
 })();
 
-// v2.4.5 — интеграция калькулятора с существующей системой заявок кладовой.
-// Никаких прямых INSERT в storage_transactions: только RPC storage_submit_request.
-(()=>{
- const root=document.getElementById('craftEmbedded');if(!root)return;
- const {ALLK,NAME,MAT,stockKeys,treeKeys,renderOrder,renderOrderList,renderJournal,breakdown,addToJournal,O,save}=window.CRAFT_BRIDGE;
- const status=document.getElementById('craftGuildStatus'),list=document.getElementById('craftGuildStockRows');
- const refresh=document.getElementById('craftGuildRefresh');
- // Нормализация имён для сравнения: порядок слов, формы слов, уточнения и скобки.
- const norm=s=>String(s||'').toLocaleLowerCase('ru').replace(/ё/g,'е').replace(/[\u0300-\u036f]/g,'').replace(/[^\p{L}\p{N}]+/gu,' ').replace(/\s+/g,' ').trim();
- const omit=new Set(['заготовка','заготовки','заготовку','заготовкой','заготовок','заготовочный','заготовочная','заготовочное','материал','материалы','ресурс','ресурсы','штука','штук']);
- // Словарь только очевидных грамматических форм; различные виды стали и металлов не объединяются.
- const forms={
-  'железный':'железо','железная':'железо','железное':'железо','железные':'железо','железных':'железо','железного':'железо','железной':'железо',
-  'стальной':'сталь','стальная':'сталь','стальные':'сталь','стальных':'сталь','стального':'сталь','стальной':'сталь',
-  'медный':'медь','медная':'медь','медные':'медь','медных':'медь',
-  'кожаный':'кожа','кожаная':'кожа','кожаные':'кожа','кожаных':'кожа',
-  'деревянный':'дерево','деревянная':'дерево','деревянные':'дерево',
-  'бруски':'брусок','брусков':'брусок','бруска':'брусок','брусья':'брусок',
-  'листы':'лист','листов':'лист','листовая':'лист','листовой':'лист',
-  'гарды':'гарда','гарду':'гарда','гарды':'гарда',
-  'крепежи':'крепеж','крепеж':'крепеж','крепежа':'крепеж',
-  'рукояти':'рукоять','рукоятки':'рукоять',
-  'слитки':'слиток','слитков':'слиток',
-  'кожи':'кожа','кожу':'кожа',
-  'угля':'уголь','угли':'уголь',
-  'лома':'лом',
-  'франкфуртской':'франкфуртская','франкфуртскую':'франкфуртская',
-  'толедской':'толедская','толедскую':'толедская'
- };
- const canonical=s=>norm(s).split(' ').filter(t=>t&&!omit.has(t)).map(t=>forms[t]||t).sort().join(' ');
- const catalogMaterials=()=>catalog.filter(x=>(x.section||'materials')==='materials');
- let catalog=[],balance=new Map(),busy=false,loaded=false;
- const mappings=(()=>{try{return JSON.parse(localStorage.getItem('craft-guild-map-v1')||'{}')}catch(e){return {}}})();
- const label=s=>{status.textContent=s;const mirror=document.getElementById("craftGuildStockStatus");if(mirror)mirror.textContent=s};
- const findMatch=k=>{
-   const materials=catalogMaterials();
-   const manual=materials.find(x=>String(x.id)===String(mappings[k]));
-   if(manual)return manual;
-   const name=NAME[k]||k;
-   // Exact match wins, even if a weaker alias also exists.
-   const exact=materials.filter(x=>norm(x.name)===norm(name));
-   if(exact.length===1)return exact[0];
-   if(exact.length>1)return null;
-   const key=canonical(name);
-   if(!key)return null;
-   const matches=materials.filter(x=>canonical(x.name)===key);
-   return matches.length===1?matches[0]:null;
- };
- const getItem=k=>findMatch(k);
- const getQty=k=>{const i=getItem(k);return i?Math.max(0,balance.get(i.id)||0):0};
- function renderGuild(){
-   if(!loaded){list.textContent='Нажми «↻ Остатки», чтобы загрузить кладовую.';return}
-   list.replaceChildren();
-   const materials=catalogMaterials();
-   const keys=stockKeys();
-   for(const k of keys){
-     const item=getItem(k);
-     const row=document.createElement('div');row.className='pf craft-guild-row';
-     const title=document.createElement('label');title.textContent=NAME[k];if(MAT[k]){const tag=document.createElement("span");tag.className="rtag";tag.textContent=" заготовка";title.append(tag)}
-     const value=document.createElement('input');value.type='number';value.disabled=true;value.readOnly=true;value.min='0';value.value=item?String(getQty(k)):'';value.placeholder=item?'0':'Нет в кладовой';value.setAttribute('aria-label','Остаток в кладовой: '+NAME[k]);
-     if(!item)value.classList.add('craft-guild-missing');
-     const select=document.createElement('select');select.setAttribute('aria-label','Соответствие кладовой для '+NAME[k]);
-     // Название автоматически сопоставленного ресурса не дублируем в строке: показываем только количество.
-     select.append(new Option(item&&!mappings[k]?'Изменить соответствие':'Выбрать ресурс',''));
-     for(const entry of materials)select.add(new Option(entry.name+' ('+Math.max(0,balance.get(entry.id)||0)+' шт.)',entry.id));
-     select.value=mappings[k]||'';
-     select.addEventListener('change',()=>{
-       if(select.value)mappings[k]=select.value;else delete mappings[k];
-       localStorage.setItem('craft-guild-map-v1',JSON.stringify(mappings));
-       setGuildStock();renderGuild();renderOrder();
-     });
-     // Show manual selection only when no unambiguous warehouse match exists.
-     if(item)row.append(title,value);else {const missing=document.createElement('small');missing.textContent='Нет в кладовой';missing.className='craft-guild-missing';row.append(title,value,select)}
-     list.append(row);
-   }
- }
- function setGuildStock(){window.FAC_STOCK=Object.fromEntries(ALLK.map(k=>[k,getQty(k)]))}
- async function load(){
-   if(!householdAllowed()||!supabaseClient||!currentSession?.user){label('Войди в аккаунт участника братства.');return}
-   refresh.disabled=true;label('');
-   try{
-     const uid=currentSession.user.id;const [items,totals]=await Promise.all([storeAllRows('storage_items','id,name,section,category,unit','name'),loadStorageTotals2913()]);
-     if(!householdAllowed()||currentSession?.user?.id!==uid)return;
-     catalog=items.filter(i=>!marketOnlyItem(i));balance=new Map(catalog.map(i=>[i.id,totals.get(i.id)||0]));
-     loaded=true;setGuildStock();renderGuild();if(window.SRC_FAC)renderOrder();label('');
-   }catch(e){label('Не удалось загрузить кладовую: '+e.message)}finally{refresh.disabled=false}
- }
- document.addEventListener('household-access-change',()=>{if(!householdAllowed()){catalog=[];balance.clear();loaded=false;window.FAC_STOCK={};window.SRC_FAC=false;list.replaceChildren();const r=document.querySelector('input[name=craftStockSource][value=personal]');if(r){r.checked=true;r.dispatchEvent(new Event('change'));}}});
- refresh.addEventListener('click',load);
- document.addEventListener('craft-stock-layout-update',()=>{if(loaded)renderGuild()});
- document.getElementById('craftShowCalculator')?.addEventListener('click',()=>{if(!loaded)load()});
- document.querySelectorAll('input[name="craftStockSource"]').forEach(r=>r.addEventListener('change',()=>{
-   window.SRC_FAC=r.value==='guild'&&householdAllowed();
-   document.getElementById('craftPersonalStock').hidden=window.SRC_FAC;
-   document.getElementById('craftGuildStock').hidden=!window.SRC_FAC;
-   if(window.SRC_FAC&&!loaded)load();
-   renderOrder();
- }));
- document.getElementById('craftGuildStock').hidden=true;
- const btn=document.getElementById('odone');
- btn.addEventListener('click',async e=>{
-   const o=O();if(!window.SRC_FAC&&!o.guildReq)return;
-   if(!householdAllowed()){e.preventDefault();e.stopImmediatePropagation();return label('Доступ к складу братства закрыт.');}
-   e.preventDefault();e.stopImmediatePropagation();if(busy||o.done)return;
-   if(!loaded){await load();if(!loaded)return}
-   if(!supabaseClient||!currentSession?.user)return label('Нужна авторизация.');
-   busy=true;btn.disabled=true;
-   try{
-     if(!o.guildReq){
-       const b=breakdown(),needed=new Map();
-       for(const r of [...b.mid,...b.rows])if(r.s>0)needed.set(r.k,(needed.get(r.k)||0)+r.s);
-       if(!needed.size){label('Для этого заказа не используются ресурсы братства. Выбери личный склад либо добавь ресурсы в кладовую.');return}
-       const missing=[...needed].filter(([k])=>!getItem(k));if(missing.length){label('Укажи соответствие в «Склад братства»: '+missing.map(([k])=>NAME[k]).join(', '));document.getElementById('craftGuildStock').open=true;return}
-       if(!confirm('Отправить единую заявку на '+needed.size+' позиций? Администрация рассмотрит весь заказ.'))return;
-       o.guildReq={batch:true,orderName:o.name,token:'CRAFT-'+Date.now()+'-'+Math.random().toString(36).slice(2,9),items:[...needed].map(([k,q])=>({k,id:getItem(k).id,q}))};save();
-     }
-     const req=o.guildReq;
-     if(req.batch){
-       const {data:status,error}=await supabaseClient.rpc('storage_submit_craft_batch',{p_token:req.token,p_order_name:req.orderName,p_items:req.items.map(({id,q})=>({id,q}))});
-       if(error)throw error;
-       if(status==='approved'){o.done=true;if(!o.jid)addToJournal(o);save();renderOrderList();renderOrder();renderJournal();await load();label('Заявка одобрена. Заказ выполнен и записан в журнал.');}
-       else if(status==='rejected'){delete o.guildReq;save();renderOrder();label('Заявка отклонена. Можно сформировать новую.');}
-       else label('Единая заявка ожидает одобрения администрации.');
-       return;
-     }
 
-     const {data:existing,error:readErr}=await supabaseClient.from('storage_requests').select('id,item_id,quantity,comment,status,user_id').eq('user_id',currentSession.user.id).like('comment','%'+req.token+'%').limit(1000);
-     if(readErr)throw readErr;
-     for(const item of req.items){
-       if(existing.some(r=>r.comment?.includes(req.token)&&r.comment?.includes('['+item.k+']')&&r.item_id===item.id&&Number(r.quantity)===item.q))continue;
-       const {error}=await supabaseClient.rpc('storage_submit_request',{p_item_id:item.id,p_request_type:'withdraw',p_quantity:item.q,p_comment:'Заказ «'+o.name+'» '+req.token+' ['+item.k+']'});
-       if(error)throw error;
-     }
-     const {data:rows,error:err}=await supabaseClient.from('storage_requests').select('id,item_id,quantity,comment,status,user_id').eq('user_id',currentSession.user.id).like('comment','%'+req.token+'%').limit(1000);
-     if(err)throw err;
-     const statuses=req.items.map(item=>rows.find(r=>r.item_id===item.id&&Number(r.quantity)===item.q&&r.comment?.includes('['+item.k+']'))?.status||'missing');
-     if(statuses.every(s=>s==='approved')){
-       o.done=true;if(!o.jid)addToJournal(o);save();renderOrderList();renderOrder();renderJournal();label('Все заявки одобрены. Заказ отмечен выполненным, запись добавлена в журнал.');
-     }else label('Заявки: одобрено '+statuses.filter(s=>s==='approved').length+' из '+statuses.length+', ожидает '+statuses.filter(s=>s==='pending').length+', отклонено '+statuses.filter(s=>s==='rejected').length+'. После одобрения нажми «Проверить одобрение и завершить».');
-     await load();renderOrder();
-   }catch(err){label('Ошибка заявок: '+err.message+'. Повтори действие: уже отправленные заявки не будут созданы повторно.')}finally{busy=false;btn.disabled=!!O().done}
- },true);
-})();

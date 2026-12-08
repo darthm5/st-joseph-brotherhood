@@ -40,7 +40,7 @@
 <link rel="stylesheet" href="theme/refine312.css?v=316">
 <script src="theme310.js?v=3150"></script>
 <link rel="stylesheet" href="theme/headers314.css?v=314">
-</head>
+<link rel="stylesheet" href="theme/personal317.css?v=317"></head>
 <body>
   <div class="site-shell">
     <aside class="sidebar" id="sidebar">
@@ -65,7 +65,7 @@
 <button class="nav-item" data-page="members"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM2 21v-2a7 7 0 0 1 14 0v2M17 4a4 4 0 0 1 0 8M18 15a6 6 0 0 1 4 6"/></svg></span>Участники</button>
 </div></details>
 <details class="guild-nav-group" open><summary class="nav-caption ">Хозяйство</summary><div class="main-nav"><button class="nav-item" data-page="treasury"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7c0-2 18-2 18 0s-18 3-18 0ZM3 7v5c0 3 18 3 18 0V7M3 12v5c0 3 18 3 18 0v-5"/></svg></span>Казна</button>
-<button class="nav-item" data-page="storehouse"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10l9-7 9 7v11H3ZM7 21V11h10v10M7 15h10M7 18h10"/></svg></span>Кладовая</button>
+<button class="nav-item" data-page="storehouse"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10l9-7 9 7v11H3ZM7 21V11h10v10M7 15h10M7 18h10"/></svg></span>Мой склад</button>
 <button class="nav-item" data-page="market"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M5 21h14M3 7h18M6 7l-4 8h8L6 7ZM18 7l-4 8h8l-4-8Z"/></svg></span>Рынок</button>
 <button class="nav-item" data-page="property"><span class="nav-icon">⌂</span>Имущество <span id="propertyBadge" hidden></span></button>
 </div></details>
@@ -87,7 +87,7 @@
       <div class="sidebar-bottom">
         <div class="motto">LABOR ET FIDES</div>
         <div class="motto-translation">Труд и вера</div>
-        <div class="sidebar-version">Резиденция · версия 3.1.6</div>
+        <div class="sidebar-version">Резиденция · версия 3.1.7</div>
       </div>
     </aside>
 
@@ -132,7 +132,7 @@
 <div class="pc-tabs" role="group" aria-label="Разделы кабинета"><button type="button" data-pc-tab="about" aria-pressed="true">О персонаже</button><button type="button" data-pc-tab="craft" aria-pressed="false">Ремёсла</button><button type="button" data-pc-tab="work" aria-pressed="false">Мои дела</button><button type="button" data-pc-tab="history" aria-pressed="false">История</button></div>
 <div id="pcAbout" data-pc-panel="about"><article class="panel pc-panel"><h3>Сведения о персонаже</h3><div class="pc-details"><div><small>Возраст</small><b id="pcAge"></b></div><div><small>Аккаунт Discord</small><b id="pcDiscord"></b></div></div><div class="pc-biography"><small>О персонаже</small><p id="pcBio"></p></div></article><article class="panel pc-panel"><h3>Ремесленные навыки</h3><div id="pcSkills"></div></article></div>
 <div data-pc-panel="craft" hidden><article class="panel pc-panel"><h3>Книга ремесленника</h3><div id="pcCraftSkills"></div></article><article class="panel pc-panel"><h3>Личная мастерская</h3><p>Личные цены, склад и журнал заказов доступны в калькуляторе.</p><button type="button" class="primary-button" id="pcCalculator">Открыть калькулятор →</button></article></div>
-<div data-pc-panel="work" hidden><article class="panel pc-panel"><h3>Текущие дела</h3><div id="pcWork"></div><div class="pc-links"><button type="button" class="secondary-button" data-goto="work">Поручения →</button><button type="button" class="secondary-button" data-goto="storehouse">Кладовая →</button></div></article></div>
+<div data-pc-panel="work" hidden><article class="panel pc-panel"><h3>Текущие дела</h3><div id="pcWork"></div><div class="pc-links"><button type="button" class="secondary-button" data-goto="work">Поручения →</button><button type="button" class="secondary-button" data-goto="storehouse">Мой склад →</button></div></article></div>
 <div data-pc-panel="history" hidden><article class="panel pc-panel"><h3>Личная летопись</h3><div id="pcHistory"></div><button type="button" class="secondary-button" data-goto="treasury">Открыть казну →</button></article></div>
 </div>
 <form class="panel profile-form" id="profileForm" hidden>
@@ -221,7 +221,7 @@
       </div>
     </div>
     </details>
-    <div class="craft-stock-source" role="group" aria-label="Источник ресурсов"><strong>Списывать ресурсы:</strong><label><input type="radio" name="craftStockSource" value="personal" checked> Личный склад</label><label><input type="radio" name="craftStockSource" value="guild"> Склад братства</label><button class="btn" type="button" id="craftGuildRefresh">↻ Остатки</button></div><p id="craftGuildStatus" class="hint" role="status"></p><div class="obar craft-calc-actions" style="margin-top:14px"><button class="btn" id="odone" type="button" hidden>Заказ выполнен: списать с моего склада</button><button class="btn" id="oundo" type="button" hidden>Отменить выполнение</button><span class="hint" id="odonenote"></span></div>
+    <div class="craft-stock-source" role="group" aria-label="Источник ресурсов"><strong>Источник ресурсов:</strong><label><input type="radio" name="craftStockSource" value="personal" checked> Личный склад</label></div><p id="craftGuildStatus" class="hint" role="status"></p><div class="obar craft-calc-actions" style="margin-top:14px"><button class="btn" id="odone" type="button" hidden>Заказ выполнен: списать с моего склада</button><button class="btn" id="oundo" type="button" hidden>Отменить выполнение</button><span class="hint" id="odonenote"></span></div>
     <details class="craft-detail-group" id="craftClientDetails" hidden><summary><span>Сырьё от заказчика</span><small>Учесть материалы, предоставленные заказчиком</small></summary>
     <div class="cbox">
       <div class="row"><h3 style="margin:0">Сырьё от заказчика: <span id="cname"></span></h3><button class="btn" id="callc" type="button">Всё сырьё от заказчика</button><button class="btn" id="cclear" type="button">Очистить сырьё заказчика</button></div>
@@ -230,7 +230,7 @@
       <p id="csum" style="margin:10px 0 0;font-size:14px"></p>
     </div>
     </details>
-    <details class="craft-detail-group" id="craftGuildStock"><summary><span>Склад братства</span><small>Остатки из кладовой, только просмотр</small></summary><p class="hint">Выдача оформляется заявками. Администратор подтверждает каждую позицию в «Кладовой». Изменять остатки здесь нельзя.</p><p id="craftGuildStockStatus" class="hint" role="status"></p><div id="craftGuildStockRows" class="craft-guild-stock-list"></div></details><details class="craft-detail-group" id="craftPersonalStock">
+    <details class="craft-detail-group" id="craftPersonalStock">
       <summary><span>Мой личный склад</span><small>Учесть имеющиеся ресурсы и заготовки</small></summary>
       <p class="hint">Показаны ресурсы и заготовки выбранного ремесла и всё, что нужно на текущий заказ. Впиши, что у тебя уже лежит. Готовые заготовки (сталь, железо, гарды…) уменьшают число крафтов, а сырьё — сколько докупать.</p>
       <div class="stock" id="stock"></div>
@@ -302,8 +302,8 @@
           </div><article class="panel treasury-section" data-tr-panel="journal"><h2>Журнал операций</h2><div class="tr-filter"><input id="trSearch" type="search" placeholder="Поиск по назначению или участнику" aria-label="Поиск операций"><select id="trDirection" aria-label="Тип операции"><option value="all">Все операции</option><option value="income">Поступления</option><option value="expense">Расходы</option></select></div><p id="trEmpty" hidden>Операции не найдены.</p><div id="treasuryHistory" class="treasury-list"></div></article>
         </section>
         <section class="page" id="page-storehouse">
-          <div class="page-title-block"><div class="eyebrow">Амбарная книга братства</div><h1>Кладовая братства</h1><p>Ресурсы, запасы, передача имущества и записи кладовщика.</p></div>
-          <div class="store-stats" hidden>
+          <div class="page-title-block"><div class="eyebrow">Личная амбарная книга</div><h1>Мой склад</h1><p>Личные запасы материалов и готовой продукции.</p></div>
+          <div id="personalStock317"></div><div id="legacyStock317" hidden inert><div class="store-stats" hidden>
             <article class="panel"><small>Наименований в каталоге</small><h2 id="storeItemCount">—</h2></article>
             <article class="panel"><small>Видов ресурсов в наличии</small><h2 id="storeInStock">—</h2></article>
             <article class="panel"><small>Заявок на рассмотрении</small><h2 id="storePendingCount">—</h2></article>
@@ -351,7 +351,7 @@
           <article class="panel treasury-section" id="storeOwnRequestsPanel" hidden><div class="treasury-heading"><h2>Мои заявки</h2></div><div id="storeOwnRequests" class="treasury-list"></div></article>
           <article class="panel treasury-section" id="storeAdminRequests" hidden><h2>Заявки на рассмотрении</h2><div id="storePendingList" class="treasury-list"></div></article>
           <article class="panel treasury-section" id="storeHistoryPanel" hidden><h2>Журнал движения ресурсов</h2><div id="storeHistory" class="treasury-list"></div><p id="storeHistoryHint" class="store-muted"></p></article>
-        </section>
+        </div></section>
         <section class="page" id="page-info">
           <div class="page-title-block"><div class="eyebrow">Книги и указы</div><h1>Библиотека братства</h1><p>Устав, правила, объявления и руководства.</p></div>
           <div id="libraryCategories" class="library-category-grid" aria-label="Разделы библиотеки">
@@ -683,19 +683,19 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="store-icons.js?v=296"></script>
   <script src="store-products.js?v=296"></script>
-  <script src="app.js?v=314"></script>
+  <script src="app.js?v=317"></script>
   <script>
   (()=>{const d=document.getElementById('craftShowDirectory'),c=document.getElementById('craftShowCalculator'),area=document.getElementById('craftDirectoryArea'),calc=document.getElementById('craftCalculator');if(!d||!c||!area||!calc)return;
   d.addEventListener('click',()=>{writeRoute('crafts','directory');area.hidden=false;calc.hidden=true;document.querySelector('#page-crafts .page-title-block').hidden=false;d.classList.add('craft-switch-active');c.classList.remove('craft-switch-active')});
   c.addEventListener('click',()=>{writeRoute('crafts','calculator');area.hidden=true;calc.hidden=false;document.querySelector('#page-crafts .page-title-block').hidden=true;c.classList.add('craft-switch-active');d.classList.remove('craft-switch-active')});})();
   </script>
-  <script src="crafting/lazy-loader.js?v=2972"></script>
+  <script src="crafting/lazy-loader.js?v=317"></script>
 <dialog id="notice293Dialog" class="notice293"><h2>Уведомления братства</h2><div class="notice293Actions"><button id="notice293All" class="secondary-button">Все прочитаны</button><button id="notice293Close" class="secondary-button">Закрыть</button></div><div class="notice293Filters"><label>Статус <select id="notice293Filter"><option value="all">Все</option><option value="unread">Непрочитанные</option><option value="read">Прочитанные</option></select></label><label>Раздел <select id="notice293Section"><option value="all">Все разделы</option></select></label><label><input type="checkbox" id="notice293Group"> Группировать по разделам</label></div><p id="notice293Status" role="status"></p><div id="notice293List"></div><button id="notice293More" class="secondary-button" hidden>Показать ещё</button></dialog>
-<script src="notifications.js?v=300"></script>
+<script src="notifications.js?v=317"></script>
 <dialog id="globalSearchDialog" class="global-search"><div class="gs-head"><h2>Поиск по братству</h2><button type="button" id="globalSearchClose" class="secondary-button" aria-label="Закрыть">×</button></div><input id="globalSearchInput" type="search" placeholder="Имя, предмет, рецепт, событие…" autocomplete="off" aria-label="Поиск по братству"><p id="globalSearchStatus" role="status">Введите не менее двух символов.</p><div id="globalSearchResults"></div></dialog>
-<script src="global-search.js?v=301"></script>
+<script src="global-search.js?v=317"></script>
 <dialog id="guideDialog" class="guide-dialog" aria-labelledby="guideTitle"><header><h2 id="guideTitle">Путеводитель по резиденции</h2><button type="button" class="secondary-button" id="guideClose" aria-label="Закрыть">×</button></header><p>Добро пожаловать, брат или сестра! Освойте резиденцию в удобном темпе.</p><h3>Первые шаги</h3><progress id="guideProgress" value="0" max="1" aria-label="Прогресс знакомства"></progress><p id="guideCount" aria-live="polite"></p><div id="guideSteps"></div><h3>Разделы резиденции</h3><div id="guideSections"></div><p class="store-muted">Доступ к разделам зависит от вашего ранга. Отметки сохраняются в этом браузере.</p><p id="guideError" role="status"></p><button type="button" class="secondary-button" id="guideReset">Сбросить отметки</button></dialog>
-<script src="guide.js?v=2978"></script>
+<script src="guide.js?v=317"></script>
 <script src="backup.js?v=300"></script>
-</body>
+<script src="personal-stock.js?v=317"></script></body>
 </html>

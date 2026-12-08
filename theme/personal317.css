@@ -56,3 +56,12 @@ html[data-theme=night] #personalStock317,html[data-theme=night] .stock319-dialog
 #personalStock317 .stock320-reasons{display:flex;flex-wrap:wrap;gap:6px;flex-basis:100%}
 #personalStock317 .stock320-reasons button[aria-pressed=true]{outline:2px solid var(--stock-accent);color:var(--stock-accent)}
 @media(max-width:480px){#personalStock317 .personal317-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#personalStock317 .stock320-review{padding:10px;position:static}}
+/* Independent resource ledger, alternative 3 */
+#personalStock317 .stock-activity{background:var(--stock-bg);color:var(--stock-ink);border:1px solid var(--stock-edge);border-radius:10px;padding:20px;margin:12px 0;display:grid;gap:12px;box-shadow:0 3px 12px #0002}
+#personalStock317 .stock-activity[hidden]{display:none!important}
+#personalStock317 .stock-activity h3,#personalStock317 .stock-activity p{margin:0;color:inherit}
+#personalStock317 .stock-activity p{color:var(--stock-muted);font-size:13px}
+#personalStock317 .stock-activity-line{display:grid;grid-template-columns:minmax(0,1fr) 110px 42px;gap:10px;align-items:center}
+#personalStock317 .stock-activity select,#personalStock317 .stock-activity input{width:100%;min-width:0;box-sizing:border-box;background:var(--stock-bg);color:var(--stock-ink);border:1px solid var(--stock-edge);border-radius:6px;padding:9px}
+#personalStock317 .stock-activity-actions{display:flex;flex-wrap:wrap;gap:8px;border-top:1px solid var(--stock-edge);padding-top:12px}
+@media(max-width:480px){#personalStock317 .stock-activity{padding:12px}#personalStock317 .stock-activity-line{grid-template-columns:minmax(0,1fr) 75px 36px;gap:5px}}

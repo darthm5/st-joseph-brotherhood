@@ -3,6 +3,7 @@ const SUPABASE_URL = "https://codmkmlbezxjccccswjp.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_34fKSc_yV9KPaujxo0bWUA_PwgkxHyT";
 
 const pageInfo = {
+  ratings: ["Рейтинги", "Взносы, добыча и поручения."],
   property: ["Имущество", "Реестр домов и телег."],
   profile: ["Мой кабинет", "Личная анкета персонажа."],
   home: ["Главная", "Новости, объявления и основные сведения резиденции."],
@@ -175,6 +176,7 @@ function navigate(page,sub='',replace=false) {
   if (page !== "storehouse" && storehousePage.classList.contains("active-page")) storeClearHighlights();
   storehousePage.classList.toggle("active-page", page === "storehouse");
   workPage.classList.toggle("active-page", page === "work");
+  document.getElementById("page-ratings").classList.toggle("active-page",page === "ratings");
   document.getElementById("page-property").classList.toggle("active-page",page === "property");
   if(page!=="property") document.getElementById("propertyDialog").close();
   marketPage.classList.toggle("active-page", page === "market");
@@ -192,6 +194,7 @@ function navigate(page,sub='',replace=false) {
   if (page === "treasury") loadTreasury();
   if (page === "storehouse") pageLoad=window.personalStockOpen();
   if (page === "work") pageLoad=loadWork();
+  if (page === "ratings") pageLoad=window.openRatings?.();
   if (page === "market") { marketOpenPanel(sub==='shop'?'shopPanel':null,true,true); if(sub!=='shop')pageLoad=loadMarket(); else pageLoad=shopLoad(); }
   if (page === "property") propertyLoad();
   if (page === "calendar") pageLoad=loadCalendar();
@@ -212,7 +215,7 @@ function navigate(page,sub='',replace=false) {
   } else if (page === "crafts") {
     homePage.classList.remove("active-page");
     placeholderPage.classList.remove("active-page");
-  } else if (page === "property" || page === "treasury" || page === "storehouse" || page === "work" || page === "market" || page === "calendar" || page === "info" || page === "chronicle" || page === "ratusha" || page === "map") {
+  } else if (page === "ratings" || page === "property" || page === "treasury" || page === "storehouse" || page === "work" || page === "market" || page === "calendar" || page === "info" || page === "chronicle" || page === "ratusha" || page === "map") {
     homePage.classList.remove("active-page");
     placeholderPage.classList.remove("active-page");
   } else if (page === "management") {
@@ -963,7 +966,7 @@ async function loadTreasury() {
     const portraits=new Map(profiles.map(p=>[p.id,p]));
     treasuryJournal={uid:userId,tx,portraits};
     trFilter();
-    if(document.querySelector('[data-tr-tab="ranking"]').getAttribute("aria-pressed")==="true")loadTreasuryRanking();
+
     treasuryNotice.textContent = "";
   } catch(e) {treasuryNotice.textContent="Ошибка загрузки казны: "+e.message;}
 }
@@ -2689,7 +2692,7 @@ for(const [id,page] of [['homeMembers','members'],['homeBalance','treasury'],['h
 home272('homeAnnouncements').onclick=()=>{if(canVisit('info')){navigate('info');libOpenCategory('announcements');}};
 
 function trSelect(tab){
-  if(tab==='ranking')loadTreasuryRanking();
+  if(tab==='ranking')tab='journal';
   if(tab==='admin' && accessState.mode!=='admin') tab='journal';
   document.querySelectorAll('[data-tr-tab]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.trTab===tab)));
   document.querySelectorAll('[data-tr-panel]').forEach(p=>p.hidden=p.dataset.trPanel!==tab);
@@ -2904,19 +2907,7 @@ function adminAudit294(panel){
 })();
 
 // v2.9.6.1 — full-history contribution ranking, RLS enforced by RPC.
-let trRankSequence=0;
-async function loadTreasuryRanking(){
- if(!householdAllowed()||!currentSession?.user)return;
- const uid=currentSession.user.id,seq=++trRankSequence,el=id=>document.getElementById(id),custom=el('trRankPeriod').value==='custom',from=custom?el('trFrom').value:null,to=custom?el('trTo').value:null;
- el('trRankError').textContent='';
- if(custom&&(!from||!to||from>to)){el('trRankError').textContent='Укажите корректный период.';return;}
- try{const {data,error}=await supabaseClient.rpc('treasury_ranking_v2961',{p_from:from||null,p_to:to||null});if(error)throw error;if(seq!==trRankSequence||uid!==currentSession?.user?.id||!householdAllowed())return;
- const root=el('trRankList');root.replaceChildren();const rows=data||[];if(!rows.length){treasuryText(root,'p','За этот период взносов нет.');return;}const max=Number(rows[0].total);
- rows.forEach((r,i)=>{const row=element('div','tr-rank-row');row.append(element('strong','tr-rank-place',String(i+1)),photoNode(r,'tr-avatar'));const detail=element('div','tr-rank-detail');detail.append(element('strong','', [r.character_first_name,r.character_last_name].filter(Boolean).join(' ')||'Участник'));const bar=element('div','tr-rank-track');const fill=element('div','tr-rank-fill');fill.style.width=Math.max(0,Math.min(100,Number(r.total)/max*100))+'%';bar.append(fill);detail.append(bar);row.append(detail,element('b','treasury-positive',moneyFormat.format(BigInt(r.total))+' гр.'));root.append(row);});
- }catch(e){if(seq===trRankSequence)el('trRankError').textContent='Ошибка рейтинга: '+e.message;}
-}
-document.getElementById('trRankPeriod').onchange=()=>{const custom=document.getElementById('trRankPeriod').value==='custom';for(const id of ['trFromLabel','trToLabel'])document.getElementById(id).hidden=!custom;if(!custom)loadTreasuryRanking();};
-document.getElementById('trRankApply').onclick=loadTreasuryRanking;
+
 
 // v2.9.7.1 — personal overview, using existing RLS and RPCs.
 let homePersonalSeq2971=0, homePersonalScope2971='';
@@ -2946,7 +2937,7 @@ home272('homeCalendar2971').onclick=()=>{if(canVisit('calendar')){navigate('cale
 document.addEventListener('household-access-change',()=>{homePersonalSeq2971++;homePersonalScope2971='';home272('homePersonalRows').replaceChildren();home272('homeUpcomingRows').replaceChildren();});
 
 /* v2.9.7.4 — local account-scoped interface preferences; no application data. */
-const uiPrefsFields={members:['memberSearch','memberRankFilter','memberCraftFilter'],crafts:['directorySearch','directoryLevel','directorySort'],treasury:['trSearch','trDirection','trRankPeriod'],storehouse:['storeSearch','storeCategory','storeOnlyAvailable'],market:['marketFilterType','marketFilterCategory','marketCraft','marketSort','marketSearch','shopSearch','shopCraft','shopSort'],work:['workSearch','workActionFilter','workStatusFilter','workTypeFilter'],calendar:['calendarFilter'],property:['propertySearch','propertyFilter'],info:['librarySearch'],chronicle:['chronSearch','chronYear'],ratusha:['decreeSearch','decreeStatusFilter'],map:['guildMapSearch','guildMapFilter','guildMapShowMarkers','guildMapShowRoutes','guildMapShowMineOnly'],management:['adminSearch','adminFilter']};
+const uiPrefsFields={members:['memberSearch','memberRankFilter','memberCraftFilter'],crafts:['directorySearch','directoryLevel','directorySort'],treasury:['trSearch','trDirection'],storehouse:['storeSearch','storeCategory','storeOnlyAvailable'],market:['marketFilterType','marketFilterCategory','marketCraft','marketSort','marketSearch','shopSearch','shopCraft','shopSort'],work:['workSearch','workActionFilter','workStatusFilter','workTypeFilter'],calendar:['calendarFilter'],property:['propertySearch','propertyFilter'],info:['librarySearch'],chronicle:['chronSearch','chronYear'],ratusha:['decreeSearch','decreeStatusFilter'],map:['guildMapSearch','guildMapFilter','guildMapShowMarkers','guildMapShowRoutes','guildMapShowMineOnly'],management:['adminSearch','adminFilter']};
 const uiPrefsDefaults=new Map(Object.values(uiPrefsFields).flat().map(id=>{const e=document.getElementById(id);return [id,e?.type==='checkbox'?e.checked:e?.value]}));
 let uiPrefsUid=null,uiPrefsData={},uiPrefsPage=null,uiPrefsRestoring=false;
 function uiPrefsScope(){const uid=currentSession?.user?.id||null;if(uid===uiPrefsUid)return;uiPrefsUid=uid;uiPrefsPage=null;uiPrefsData={};try{if(uid){const d=JSON.parse(localStorage.getItem('guild-ui-v2974:'+uid)||'{}');if(d&&typeof d==='object'&&!Array.isArray(d))uiPrefsData=d;}}catch{} }
@@ -2959,7 +2950,7 @@ function uiPrefsEnter(page){uiPrefsScope();if(!uiPrefsUid||!['approved','admin']
  if(page==='storehouse'){storeSection=d.section==='products'?'products':'materials';for(const [id,value] of [['storeTabMaterials','materials'],['storeTabProducts','products']]){const b=storeEl(id);b.classList.toggle('active',storeSection===value);b.setAttribute('aria-selected',String(storeSection===value));}storeEl('storeNewSection').value=storeSection;storeActivePanel=['storeOwnRequestsPanel','storeHistoryPanel'].includes(d.panel)?d.panel:null;}
  for(const id of uiPrefsFields[page]||[])uiPrefsApply(id,d.fields?.[id]??uiPrefsDefaults.get(id));
  if(page==='members'){registryListMode=d.list===true;document.getElementById('memberCardsMode').setAttribute('aria-pressed',String(!registryListMode));document.getElementById('memberListMode').setAttribute('aria-pressed',String(registryListMode));}
- if(page==='treasury')trSelect(['journal','ranking','requests','contribution'].includes(d.tab)?d.tab:'journal');
+ if(page==='treasury')trSelect(['journal','requests','contribution'].includes(d.tab)?d.tab:'journal');
  if(page==='work'){const wanted=['workMinePanel','workArchivePanel'].includes(d.panel)?d.panel:null;if(workPanel!==wanted)workOpenPanel(wanted);}
  if(page==='calendar'){const wanted=d.panel==='calendarListPanel'?'calendarListPanel':null;if(calPanel!==wanted)calOpen(wanted||'calendarBoardPanel');}
  if(page==='property')propertyTab=['house','cart','requests','journal'].includes(d.tab)?d.tab:'cart';
@@ -2980,7 +2971,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
 gm('guildMapViewport').addEventListener('wheel',()=>uiPrefsCapture(),{passive:true});
 gm('guildMapViewport').addEventListener('scroll',()=>{if(uiPrefsPage==='map')uiPrefsCapture();},{passive:true});
 // Reset only the filters in the current toolbar, without navigating away.
-const uiResetGroups=[['members','memberSearch memberRankFilter memberCraftFilter','.members-tools'],['crafts','directorySearch directoryLevel directorySort','.directory-controls'],['treasury','trSearch trDirection','.tr-filter'],['treasury','trRankPeriod','.tr-filter'],['market','marketFilterType marketFilterCategory marketCraft marketSort marketSearch','.market-filters'],['market','shopSearch shopCraft shopSort','.market-filters'],['work','workSearch workActionFilter workStatusFilter workTypeFilter','.work283-filters'],['calendar','calendarFilter','.cal-list-head'],['property','propertySearch propertyFilter','.property-actions'],['info','librarySearch','.library-toolbar'],['chronicle','chronSearch chronYear','.chron-filters'],['ratusha','decreeSearch decreeStatusFilter','.hall-filters'],['map','guildMapSearch guildMapFilter guildMapShowMarkers guildMapShowRoutes guildMapShowMineOnly','.map-side'],['management','adminSearch adminFilter','.members-tools']];
+const uiResetGroups=[['members','memberSearch memberRankFilter memberCraftFilter','.members-tools'],['crafts','directorySearch directoryLevel directorySort','.directory-controls'],['treasury','trSearch trDirection','.tr-filter'],['treasury','.tr-filter'],['market','marketFilterType marketFilterCategory marketCraft marketSort marketSearch','.market-filters'],['market','shopSearch shopCraft shopSort','.market-filters'],['work','workSearch workActionFilter workStatusFilter workTypeFilter','.work283-filters'],['calendar','calendarFilter','.cal-list-head'],['property','propertySearch propertyFilter','.property-actions'],['info','librarySearch','.library-toolbar'],['chronicle','chronSearch chronYear','.chron-filters'],['ratusha','decreeSearch decreeStatusFilter','.hall-filters'],['map','guildMapSearch guildMapFilter guildMapShowMarkers guildMapShowRoutes guildMapShowMineOnly','.map-side'],['management','adminSearch adminFilter','.members-tools']];
 for(const [page,fields,selector] of uiResetGroups){
  const ids=fields.split(' ').filter(id=>document.getElementById(id));
  const host=ids.map(id=>document.getElementById(id).closest(selector)).find(Boolean);if(!host)continue;

@@ -608,10 +608,11 @@ function renderStockInputs() {
         .join("")
     : `<span class="hint">Пусто. Включи «Показать все ресурсы».</span>`;
 }
-sb.addEventListener("input", e => {
+sb.addEventListener("change", e => {
   const k = e.target.dataset.s;
   if (!k) return;
   const v = Math.max(0, parseInt(e.target.value) || 0);
+  const delta=v-Number(stock[k]||0);if(delta)window.personalStockSync?.record("correction",[{key:k,name:NAME[k]||k,delta}],"");
   if (v) stock[k] = v;
   else delete stock[k];
   save();
@@ -625,6 +626,7 @@ document.getElementById("sall").addEventListener("change", e => {
 const sclr = document.getElementById("sclear");
 sclr.addEventListener("click", () => {
   if (sclr.dataset.armed) {
+    window.personalStockSync?.record("correction",Object.entries(stock).filter(([k,v])=>ALLK.includes(k)&&v>0).map(([k,v])=>({key:k,name:NAME[k]||k,delta:-v})),"");
     stock = {};
     save();
     renderStockInputs();
@@ -1081,6 +1083,7 @@ function priceOf(b) {
     price = O().manualSet === true ? Math.max(0, full - b.disc) : full - b.disc;
   return { mat: t.cost - b.disc, labor: full - t.cost, full, price, calc, manual: hasManual };
 }
+document.getElementById("craftItemPriceRows")?.addEventListener("change",e=>{const k=e.target.dataset.orderQty;if(k&&BYID[k]&&!O().done&&!O().given)setQty(k,Math.min(1000000,Math.max(0,Math.floor(Number(e.target.value)||0))));else renderOrder()});
 function renderOrder(skip) {
   const b = breakdown(),
     t = b.t,
@@ -1118,7 +1121,7 @@ function renderOrder(skip) {
     const item = BYID[id], qty = q[id] || 0;
     const base = cost(item) * qty;
     const full = base * (1 + P.markup / 100);
-    return `<div class="craft-price-item"><span class="craft-price-name" title="${esc(item.n)}">${esc(item.n)} <small>×${qty}</small></span><span class="craft-price-pair" title="Материалы + верстак">${fmt(base)} гр.</span><strong class="craft-price-pair" title="Материалы + верстак + работа">${fmt(full)} гр.</strong></div>`;
+    return `<div class="craft-price-item"><span class="craft-price-name" title="${esc(item.n)}">${esc(item.n)} <input class="craft319-qty" type="number" min="0" max="1000000" step="1" data-order-qty="${esc(id)}" value="${qty}" aria-label="Количество ${esc(item.n)}"></span><span class="craft-price-pair" title="Материалы + верстак">${fmt(base)} гр.</span><strong class="craft-price-pair" title="Материалы + верстак + работа">${fmt(full)} гр.</strong></div>`;
   }).join("");
   const priceRows = document.getElementById("craftItemPriceRows");
   if (priceRows) priceRows.innerHTML = ids.length ? perItem : '<span class="hint">Добавь изделия в заказ.</span>';
@@ -1333,7 +1336,7 @@ function renderDone(b) {
     doneBtn.textContent = o.done ? "Заказ выполнен ✓" : "Заказ выполнен: списать со склада";
   doneNote.textContent = o.done
     ? o.stockDelta
-      ? "Мой склад списан. Отмена вернёт только изменения этого заказа."
+      ? "Склад списан. Отмена вернёт только изменения этого заказа."
       : "Заказ сделан до обновления. Безопасная отмена старого списания недоступна: скорректируй остатки вручную."
     : "Спишет со склада то, что ушло в дело, и добавит излишки: лишнее сырьё заказчика и лишние заготовки после крафта.";
 }
@@ -1408,7 +1411,7 @@ function clientText() {
     const item = BYID[id], qty = q[id] || 0;
     const base = cost(item) * qty;
     const full = base * (1 + P.markup / 100);
-    return `<div class="craft-price-item"><span class="craft-price-name" title="${esc(item.n)}">${esc(item.n)} <small>×${qty}</small></span><span class="craft-price-pair" title="Материалы + верстак">${fmt(base)} гр.</span><strong class="craft-price-pair" title="Материалы + верстак + работа">${fmt(full)} гр.</strong></div>`;
+    return `<div class="craft-price-item"><span class="craft-price-name" title="${esc(item.n)}">${esc(item.n)} <input class="craft319-qty" type="number" min="0" max="1000000" step="1" data-order-qty="${esc(id)}" value="${qty}" aria-label="Количество ${esc(item.n)}"></span><span class="craft-price-pair" title="Материалы + верстак">${fmt(base)} гр.</span><strong class="craft-price-pair" title="Материалы + верстак + работа">${fmt(full)} гр.</strong></div>`;
   }).join("");
   const priceRows = document.getElementById("craftItemPriceRows");
   if (priceRows) priceRows.innerHTML = ids.length ? perItem : '<span class="hint">Добавь изделия в заказ.</span>';

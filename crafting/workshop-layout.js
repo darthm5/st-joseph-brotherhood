@@ -7,7 +7,7 @@
  root.classList.add('craft-v252');
  const shell=make('div','craft252-shell');header.after(shell);
  const nav=make('div','craft252-navigation');shell.append(nav);
- const sections=[['recipes','⚒','Рецепты','Выбор изделий и оформление заказа'],['prices','◈','Цены сырья','Стоимость материалов и заготовок'],['stock','▣','Склад','Личные и общие остатки'],['journal','▤','Журнал','История выполненных заказов']];
+ const sections=[['recipes','⚒','Рецепты','Выбор изделий и оформление заказа'],['prices','◈','Цены сырья','Стоимость материалов и заготовок'],['stock','▣','Склад','Личные остатки'],['journal','▤','Журнал','История выполненных заказов']];
  const buttons={};sections.forEach(([id,icon,label,desc])=>{const b=make('button','craft252-nav-btn');b.type='button';b.innerHTML=`<span class="craft252-nav-icon">${icon}</span><strong>${label}</strong><small>${desc}</small>`;nav.append(b);buttons[id]=b;b.addEventListener('click',()=>open(id))});
  const home=make('div','craft252-home');home.innerHTML='<h2>⚒ Счётная книга ремесленника</h2><p>Выберите раздел для работы с рецептами, ценами, складами или журналом.</p>';shell.prepend(home);
  const body=make('div','craft252-body');shell.append(body);
@@ -28,7 +28,7 @@
  pricePage.append(prices);journalPage.append(journal);
  const personal=get('#craftPersonalStock');
  if(personal){stockPage.append(personal);personal.hidden=false;personal.open=true;}
- const stockInfo=make('p','craft252-stockinfo','Запасы общие с разделом «Мой склад».');stockPage.prepend(stockInfo);
+ const stockInfo=make('p','craft252-stockinfo','Запасы общие с разделом «Склад».');stockPage.prepend(stockInfo);
  const detail=get('#omore');if(detail)detail.hidden=true;
  const source=get('.craft-stock-source');if(source)source.hidden=true;
  const back=make('button','craft252-back craft252-edit','← Изменить состав заказа');back.type='button';resultPage.append(back);back.addEventListener('click',()=>open('recipes'));
@@ -59,7 +59,7 @@
  let current='home';function open(which){current=which;root.dataset.screen=which;home.hidden=which!=='home';nav.hidden=which!=='home';body.hidden=which==='home';for(const p of body.querySelectorAll('.craft252-page'))p.hidden=p.dataset.page!==which;
   const v=which==='prices'?'prices':which==='journal'?'journal':which==='result'?'calc':'book';legacyBtn(v)?.click();
   // Moving the same DOM elements keeps saved data, original controls, and handlers intact.
-  if(which==='result'){if(total)cost.append(total);if(priceByItem)cost.prepend(priceByItem);if(actions)completion.append(actions);calc.hidden=false}
+  if(which==='result'){if(total)cost.append(total);if(priceByItem){cost.prepend(priceByItem);priceByItem.open=true;}if(actions)completion.append(actions);calc.hidden=false}
   else {if(total)basket.append(total);if(priceByItem)basket.insertBefore(priceByItem,basket.querySelector('#omore'));if(actions)basket.append(actions)}
   if(which==='recipes')book.hidden=false;
   

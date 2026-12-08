@@ -61,3 +61,8 @@ html body #craftEmbedded h2{font-size:18px!important}
 html body #craftEmbedded h3{font-size:16px!important}
 html body #craftEmbedded .craft252-nav-btn strong{font-size:16px!important}
 html body #personalStock317 .personal317-row input[type=number]{padding:4px 6px!important;font-size:13px!important}
+
+/* 3.2.7: shared layout metrics; palette remains theme-specific. */
+html body .site-shell .sidebar{border-right-width:1px!important}
+html body .site-shell .page .page-title-block{border-bottom-width:1px!important}
+html body .site-shell .page .tr-tabs{border-bottom-width:1px!important}

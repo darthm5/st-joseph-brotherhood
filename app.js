@@ -61,7 +61,7 @@ function restoreRoute() {
 window.addEventListener('popstate',()=>{if(['approved','admin'].includes(accessState.mode))restoreRoute();});
 window.addEventListener('hashchange',()=>{if(['approved','admin'].includes(accessState.mode)&&location.hash.startsWith('#/'))restoreRoute();});
 const householdPages = new Set(['treasury','market','property','map']);
-function householdAllowed(){return ['approved','admin'].includes(accessState.mode)&&['Глава гильдии','Старейшина гильдии','Казначей','Писарь','Купец','Десятник','Гильдмастер','Мастер','Подмастерье','Возница','Охрана','Последователь'].includes(accessState.rank);}
+function householdAllowed(){return ['approved','admin'].includes(accessState.mode)&&['Глава гильдии','Викарий','Старейшина гильдии','Казначей','Писарь','Купец','Десятник','Гильдмастер','Мастер','Подмастерье','Возница','Охрана','Последователь'].includes(accessState.rank);}
 function canVisit(page) {
   if(accessState.mode==='expelled')return page==='waiting';
   if(householdPages.has(page)&&!householdAllowed())return false;
@@ -628,7 +628,7 @@ const adminFilter = document.getElementById("adminFilter");
 const adminCount = document.getElementById("adminCount");
 let adminProfiles = [];
 let adminTab = 'members';
-const adminRanks = ["Глава гильдии", "Старейшина гильдии", "Казначей", "Писарь", "Купец", "Десятник", "Гильдмастер", "Мастер", "Подмастерье", "Возница", "Охрана", "Последователь", "Послушник", "Союзник"];
+const adminRanks = ["Глава гильдии", "Викарий", "Старейшина гильдии", "Казначей", "Писарь", "Купец", "Десятник", "Гильдмастер", "Мастер", "Подмастерье", "Возница", "Охрана", "Последователь", "Послушник", "Союзник"];
 const adminSearch = document.getElementById('adminSearch');
 function adminShowTab(tab){
  adminTab=tab;
@@ -2334,7 +2334,7 @@ petitionEl('petitionResolution').addEventListener('submit',async e=>{
 
 // v2.0 — the hierarchy is a view of existing profiles.game_rank, NOT a second assignment system.
 const councilEl=id=>document.getElementById(id);
-const councilRanks=adminRanks.map((rank,i)=>[14-i,rank]);
+const councilRanks=adminRanks.map((rank,i)=>[adminRanks.length-i,rank]);
 const councilNode=(tag,txt,cls)=>{const e=document.createElement(tag);if(txt!==undefined&&txt!==null)e.textContent=String(txt);if(cls)e.className=cls;return e;};
 let councilPeople=[],councilDescriptions=new Map(),councilSeq=0,councilMode='tree',councilBusy=false;
 function councilShow(mode){
@@ -2373,7 +2373,7 @@ function councilRender(){
  for(const [level,name] of councilRanks){
   const group=councilNode('section',null,'council-tier');
   const heading=councilNode('div',null,'council-tier-heading');
-  heading.append(councilNode('span',String(level),'council-rank-number'),councilNode('h3',name));
+  heading.append(councilNode('span',String(level),'council-rank-number'),councilNode('h3',name)); if(accessState.rank===name){group.classList.add('council-current');heading.append(councilNode('span','Вы','council-you'));} const wages={7:50,6:40,3:20,2:10};heading.append(councilNode('span',wages[level]?wages[level]+' гр.':'Без жалования','council-wage'));
   const description=councilDescriptions.get(level)||'';
   if(description)heading.append(councilNode('p',description,'council-rank-description'));
   group.append(heading);
@@ -2391,7 +2391,7 @@ function councilRender(){
  if(unranked.length){
   const group=councilNode('section',null,'council-tier council-unranked');
   const heading=councilNode('div',null,'council-tier-heading');heading.append(councilNode('h3','Без назначенного ранга'));
-  heading.append(councilNode('p','Персонажи с нераспознанным званием. Администратор может назначить один из 14 существующих рангов в управлении участниками.','council-rank-description'));
+  heading.append(councilNode('p','Персонажи с нераспознанным званием. Администратор может назначить один из 15 существующих рангов в управлении участниками.','council-rank-description'));
   group.append(heading);const row=councilNode('div',null,'council-people');
   for(const p of unranked){const b=councilNode('button',null,'council-person');b.type='button';b.append(councilPortrait(p),councilNode('strong',characterName(p)));b.addEventListener('click',()=>councilOpenProfile(p));row.append(b);}group.append(row);root.append(group);
  }

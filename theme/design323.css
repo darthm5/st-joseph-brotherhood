@@ -1,0 +1,32 @@
+/* Unified residence interface, loaded after legacy themes. */
+:root{--ui-bg:#f5f0e6;--ui-card:#fffaf0;--ui-field:#f3ecdf;--ui-line:#d3c4aa;--ui-text:#352c20;--ui-muted:#75664e;--ui-accent:#8b6632;--ui-active:#e9dcc2;--ui-font:'Noto Sans Condensed','Arial Narrow','Segoe UI',Arial,sans-serif}
+html[data-theme=night]{--ui-bg:#10110e;--ui-card:#171813;--ui-field:#20211b;--ui-line:#3d3829;--ui-text:#eee6d2;--ui-muted:#a59b85;--ui-accent:#d7b577;--ui-active:#30291d;--paper:var(--ui-bg);--paper-light:var(--ui-card);--ink:var(--ui-text);--line:var(--ui-line);color-scheme:dark}
+html body{background:var(--ui-bg)!important;color:var(--ui-text)!important;font-family:var(--ui-font)!important}
+html body :is(h1,h2,h3,h4,h5,p,span,small,strong,b,label,button,input,select,textarea,a,summary,th,td,li,div){font-family:var(--ui-font)!important}
+html body .site-shell .sidebar{background:#30291f!important;border-right:1px solid #574a36!important;box-shadow:none!important}
+html[data-theme=night] body .site-shell .sidebar{background:#15130f!important;border-color:#302b20!important}
+html body .sidebar .nav-item{border:1px solid transparent!important;border-radius:12px!important;box-shadow:none!important;font-size:17px!important;font-weight:600!important;min-height:44px;line-height:1.4;color:#d4c9b1!important;text-shadow:none!important}
+html body .sidebar .nav-item.active{background:#3b3122!important;border-color:#55462c!important;box-shadow:inset 3px 0 #d7b577!important;color:#f1dbab!important}
+html body .sidebar .nav-item:hover:not(.active){background:#ffffff09!important}
+html body .sidebar .nav-caption{letter-spacing:.12em;font-size:13px!important;color:#a79b82!important}
+html body .page :is(.panel,.stat-card,.member-card,.treasury-section,.store-item,.store-tile,.hall-tile,.treasury-row,.council-banner,.council-scroll),html body dialog{background:var(--ui-card)!important;border:1px solid var(--ui-line)!important;border-radius:18px!important;box-shadow:none!important;color:var(--ui-text)!important}
+html body .page :is(.panel,.stat-card,.member-card,.treasury-section):not(.store-toolbar){background-image:radial-gradient(ellipse at 100% 0%,#bca16a12,transparent 40%)!important}
+html body .page :is(h1,h2,h3,h4){color:var(--ui-text)!important;text-shadow:none!important}
+html body .page .page-title-block{border-bottom:1px solid var(--ui-line)!important}
+html body .page :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),select,textarea),html body dialog :is(input:not([type=checkbox]):not([type=radio]),select,textarea){background:var(--ui-field)!important;color:var(--ui-text)!important;border:1px solid var(--ui-line)!important;border-radius:12px!important;box-shadow:none!important;padding:10px 14px!important;font-size:15px!important;max-width:100%;box-sizing:border-box}
+html body :is(input,textarea)::placeholder{color:var(--ui-muted)!important}
+html body :is(input,select,textarea,button):focus-visible{outline:2px solid var(--ui-accent)!important;outline-offset:2px}
+html body .page :is(.secondary-button,.primary-button,.store-tab,.tr-tabs button,.ratings-tabs button,.admin-tabs button),html body dialog button{border-radius:12px!important;border:1px solid var(--ui-line)!important;box-shadow:none!important;background:var(--ui-field)!important;color:var(--ui-text)!important;font-weight:600!important}
+html body .page :is(.primary-button,[aria-pressed=true].secondary-button,.store-tab.active,.tr-tabs button.active,.tr-tabs button[aria-pressed=true]){background:var(--ui-active)!important;border-color:var(--ui-accent)!important;color:var(--ui-text)!important}
+html body .page :is(.treasury-meta,.form-hint,.store-muted,.stat-label){color:var(--ui-muted)!important}
+html body #page-ratusha .council-tier{padding:0!important;margin:0 0 8px!important;border:1px solid var(--ui-line)!important;border-radius:12px!important;background:var(--ui-field)!important;overflow:hidden}
+html body #page-ratusha .council-tier::after,html body #page-ratusha .council-people::before,html body #page-ratusha .council-person::before{display:none!important}
+html body #page-ratusha .council-tier-heading{display:flex!important;align-items:center!important;flex-wrap:wrap;gap:10px!important;width:100%!important;max-width:none!important;margin:0!important;padding:10px 14px!important;box-sizing:border-box;background:transparent!important;border:0!important;box-shadow:none!important;color:var(--ui-text)!important;text-align:left!important}
+html body #page-ratusha .council-tier-heading h3{margin:0!important;font-size:16px!important;color:var(--ui-text)!important}
+html body #page-ratusha .council-rank-number{border-radius:8px!important;background:var(--ui-active)!important;color:var(--ui-text)!important;font-size:13px!important;padding:5px 9px!important}
+html body #page-ratusha .council-wage{margin-left:auto;color:var(--ui-muted);font-size:13px}
+html body #page-ratusha .council-you{border:1px solid var(--ui-accent);border-radius:20px;padding:2px 8px;font-size:12px}
+html body #page-ratusha .council-current{border-color:var(--ui-accent)!important;background:var(--ui-active)!important}
+html body #page-ratusha .council-rank-description{flex-basis:100%;color:var(--ui-muted)!important;margin:0!important}
+html body #page-ratusha .council-people{width:100%!important;border:0!important;padding:0 14px 10px!important;justify-content:flex-start!important}
+html body #page-ratusha .council-person{background:var(--ui-card)!important;color:var(--ui-text)!important;border:1px solid var(--ui-line)!important;border-radius:12px!important;box-shadow:none!important}

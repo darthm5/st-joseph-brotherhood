@@ -63,7 +63,7 @@ window.addEventListener('hashchange',()=>{if(['approved','admin'].includes(acces
 const householdPages = new Set(['treasury','market','property','map']);
 function householdAllowed(){return ['approved','admin'].includes(accessState.mode)&&['Глава гильдии','Викарий','Старейшина гильдии','Казначей','Писарь','Купец','Десятник','Гильдмастер','Мастер','Подмастерье','Возница','Охрана','Последователь'].includes(accessState.rank);}
 function canVisit(page) {
-  if(accessState.mode==='expelled')return page==='waiting';
+  if(accessState.mode==='expelled')return publicPages.has(page);
   if(householdPages.has(page)&&!householdAllowed())return false;
   return page === "management" ? accessState.mode === "admin" : accessState.mode === "approved" || accessState.mode === "admin" || publicPages.has(page);
 }
@@ -94,7 +94,7 @@ function showWaiting() {
     loading:["Проверяем доступ…","Подождите, пока проверим вашу учётную запись."],
     register:["Представьтесь братству","Чтобы отправить заявку, заполните имя и фамилию персонажа в разделе «Мой кабинет» и сохраните анкету."],
     pending:["Заявка на рассмотрении","Анкета сохранена. Совет братства рассмотрит вашу заявку. Пока доступны только этот экран и ваш личный кабинет."],
-    expelled:["Вы исключены из братства","Доступ к резиденции закрыт. Обратитесь к администрации."],
+    expelled:["Вы исключены из братства","Доступ к резиденции закрыт. Заполните анкету и подайте новую заявку на вступление."],
     rejected:["Заявка отклонена","Совет братства отклонил заявку. Откройте свою анкету, при необходимости измените её и отправьте заявку повторно."],
     error:["Не удалось проверить доступ","Проверьте подключение и повторите попытку. Если проблема повторится, обратитесь к администрации."],
     guest:["Войдите через Discord","Для подачи заявки требуется авторизация через Discord."]
@@ -102,8 +102,8 @@ function showWaiting() {
   const [title, body] = content[mode] || content.loading;
   heading.textContent = title;
   message.textContent = body;
-  profileButton.textContent = mode === "rejected" ? "Открыть анкету для повторной подачи →" : "Открыть мою анкету →";
-  profileButton.hidden = mode === "guest" || mode === "loading" || mode === "expelled";
+  profileButton.textContent = ["rejected","expelled"].includes(mode) ? "Открыть анкету для повторной подачи →" : "Открыть мою анкету →";
+  profileButton.hidden = mode === "guest" || mode === "loading";
   refresh.hidden = mode === "guest";
   waitingPage.classList.add("active-page");
 }
@@ -409,7 +409,7 @@ async function loadProfile() {
   if (error) { profileMessage.textContent = "Ошибка загрузки: " + error.message; return; }
   if (!data) { profileMessage.textContent = "Профиль не найден. Проверь SQL-шаг создания профилей."; profileForm.querySelector('button[type="submit"]').disabled = true; return; }
   profileForm.querySelector('button[type="submit"]').disabled = false;
-  if (data.membership_status === "rejected" && accessState.mode === "rejected") {
+  if (data.membership_status === "rejected" && ["rejected","expelled"].includes(accessState.mode)) {
     profileRejectedFor = user.id;
     document.getElementById("saveProfile").textContent = "Сохранить и подать заявку повторно";
     document.getElementById("pcEdit").textContent = "Редактировать и подать заявку повторно";
@@ -426,6 +426,10 @@ async function loadProfile() {
   document.getElementById("profileMembership").textContent = "Статус: " + (statuses[data.membership_status] || data.membership_status);
   renderPreview(data.character_photo_url);
   profileMessage.textContent = "";
+  if (profileRejectedFor === user.id) {
+    document.getElementById("pcCancel").hidden = true;
+    return; // Show application form directly, not the read-only cabinet.
+  }
   pcRender(data, user.id, sequence);
 }
 
@@ -450,23 +454,24 @@ profileForm.addEventListener("submit", async event => {
     character_photo_url:photo || null
   };
   const button = document.getElementById("saveProfile");
-  if (button.disabled || accessState.mode === "expelled") return;
-  const resubmit = profileRejectedFor === user.id && accessState.mode === "rejected";
+  if (button.disabled) return;
+  const resubmit = profileRejectedFor === user.id && ["rejected","expelled"].includes(accessState.mode);
   button.disabled = true;
   profileMessage.textContent = "Сохраняем…";
   try {
-    const { data, error } = await supabaseClient.from("profiles").update(payload).eq("id", user.id).select("id");
-    if (error) throw error;
-    if (!data?.length) throw new Error("Профиль не обновлён. Проверьте права доступа.");
-    if (currentSession?.user?.id !== user.id) return;
     if (resubmit) {
-      const result = await supabaseClient.rpc("resubmit_membership_application_v3282");
-      if (result.error) throw new Error("Анкета сохранена, но заявка не отправлена: " + result.error.message);
+      const result = await supabaseClient.rpc("resubmit_membership_application_v3283", {p_application:payload});
+      if (result.error) throw new Error("Заявка не отправлена: " + result.error.message);
       if (currentSession?.user?.id !== user.id) return;
       profileRejectedFor = null;
       profileMessage.textContent = "Заявка отправлена повторно.";
       showToast("Заявка успешно отправлена повторно.");
     } else {
+      if (accessState.mode === "expelled" || accessState.mode === "rejected") throw new Error("Откройте анкету повторно.");
+      const {data,error} = await supabaseClient.from("profiles").update(payload).eq("id",user.id).select("id");
+      if (error) throw error;
+      if (!data?.length) throw new Error("Профиль не обновлён. Проверьте права доступа.");
+      if (currentSession?.user?.id !== user.id) return;
       profileMessage.textContent = "Анкета сохранена.";
       showToast("Анкета персонажа успешно сохранена.");
     }

@@ -66,3 +66,23 @@ html body #personalStock317 .personal317-row input[type=number]{padding:4px 6px!
 html body .site-shell .sidebar{border-right-width:1px!important}
 html body .site-shell .page .page-title-block{border-bottom-width:1px!important}
 html body .site-shell .page .tr-tabs{border-bottom-width:1px!important}
+
+/* 3.2.8 RC: shared navigation cards and semantic finance colors. */
+html body .site-shell .page :is(.hall-tile,.library-category-tile){box-sizing:border-box;min-height:126px;padding:15px;gap:8px;border:1px solid var(--ui-line)!important;border-radius:18px!important;background:var(--ui-card)!important;box-shadow:none!important;color:var(--ui-text)!important;text-shadow:none!important;transform:none!important;filter:none!important;transition:background-color .18s,border-color .18s}
+html body .site-shell .page .library-category-tile::before,html body .site-shell .page .library-category-tile::after{content:none!important}
+html body .site-shell .page :is(.hall-tile,.library-category-tile) strong{font-family:Georgia,serif!important;font-size:clamp(18px,2vw,24px)!important;line-height:1.25!important;font-weight:700!important;color:var(--ui-text)!important;overflow-wrap:anywhere;text-shadow:none!important}
+html body .site-shell .page :is(.hall-tile,.library-category-tile) small{font-family:var(--ui-font)!important;font-size:13px!important;line-height:1.45!important;color:var(--ui-muted)!important;overflow-wrap:anywhere}
+html body .site-shell .page :is(.hall-tile-icon,.library-tile-icon){font-size:30px!important;line-height:1.2;color:var(--ui-accent)!important}
+html body .site-shell .page :is(.hall-tile,.library-category-tile):hover{background:var(--ui-field)!important;border-color:var(--ui-accent)!important}
+html body .site-shell .page :is(.hall-tile,.library-category-tile):focus-visible{outline:2px solid var(--ui-accent)!important;outline-offset:2px}
+html body .site-shell .page :is(.hall-tile,.library-category-tile)[hidden]{display:none!important}
+html[data-theme=day]{--ui-income:#365b32;--ui-expense:#943f3f}
+html[data-theme=night]{--ui-income:#b3d3af;--ui-expense:#e1a2a2}
+html body .site-shell #page-treasury #treasuryIncome{color:var(--ui-income)!important}
+html body .site-shell #page-treasury #treasuryExpenses{color:var(--ui-expense)!important}
+@media(max-width:650px){html body .site-shell .page :is(.hall-tile,.library-category-tile){min-height:110px;padding:12px}}
+/* Keep ranking headers aligned with the four-column participant rows. */
+#page-ratings .rating-table-head{grid-template-columns:84px minmax(0,1fr) auto}
+#page-ratings .tr-rank-detail{min-width:0;overflow-wrap:anywhere}
+#page-ratings .rating-chart{border-radius:18px;border-color:var(--ui-line)}
+@media(max-width:560px){#page-ratings .rating-table-head{grid-template-columns:70px minmax(0,1fr) auto;gap:6px}#page-ratings .tr-rank-row b{white-space:normal;overflow-wrap:anywhere;text-align:right}}

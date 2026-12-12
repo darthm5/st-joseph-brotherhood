@@ -1917,7 +1917,9 @@ function chronRead(id){
  chronEl('chronReaderTitle').textContent=rec.title;
  chronEl('chronReaderSummary').textContent=rec.summary||'';
  const hero=chronEl('chronReaderImage');hero.hidden=true;hero.removeAttribute('src');
- if(rec.image_url){const safe=libSafeImage(rec.image_url,'Иллюстрация: '+rec.title);if(safe){hero.src=safe.src;hero.hidden=false;hero.tabIndex=0;hero.onclick=()=>window.open(safe.src,'_blank','noopener,noreferrer');hero.onkeydown=e=>{if(e.key==='Enter')hero.click();};hero.onerror=()=>{hero.hidden=true;};}}
+ const bodyImages=Array.from(String(rec.body||'').matchAll(/!\[[^\]]*\]\((https:\/\/[^\s)]+)\)/g),m=>m[1]).filter(Boolean);
+ const heroUrl=rec.image_url||bodyImages[0]||'';
+ if(heroUrl){const safe=libSafeImage(heroUrl,'Иллюстрация: '+rec.title);if(safe){hero.src=safe.src;hero.hidden=false;hero.tabIndex=0;hero.onclick=()=>window.open(safe.src,'_blank','noopener,noreferrer');hero.onkeydown=e=>{if(e.key==='Enter')hero.click();};hero.onerror=()=>{hero.hidden=true;};}}
  libBody(rec.body,chronEl('chronReaderBody'));
  const actions=chronEl('chronReaderActions');actions.replaceChildren();
  if(accessState.mode==='admin'){

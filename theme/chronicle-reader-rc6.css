@@ -1,0 +1,27 @@
+/* Isolated manuscript surface; identical in both themes. */
+html body #page-chronicle #chronReader.chron-reader {
+ position:relative; isolation:isolate; color-scheme:light;
+ background-color:#eee1bf!important;
+ background-image:linear-gradient(115deg,#f7edcfdd,#e6d3a5cc),url(parchment.jpg)!important;
+ background-size:cover!important; background-position:center!important;
+ color:#302319!important; border:1px solid #aa8951!important;
+ box-shadow:inset 0 0 30px #8a633528,0 8px 25px #0002!important;
+ padding:clamp(16px,3vw,34px); max-width:1120px;
+}
+html body #page-chronicle #chronReader :is(#chronReaderTitle,#chronReaderSummary,#chronReaderDate,#chronReaderBody,#chronReaderBody *) {
+ font-family:'Ponomar', 'Palatino Linotype', Georgia,serif!important;
+ color:#302319!important; font-weight:400!important; text-shadow:none!important; font-synthesis:weight;
+}
+html body #page-chronicle #chronReader #chronReaderTitle {font-size:clamp(28px,3.4vw,44px)!important;line-height:1.18!important;color:#842b23!important;margin:15px 0 8px;}
+html body #page-chronicle #chronReader #chronReaderDate {font-size:16px!important;color:#604829!important;}
+html body #page-chronicle #chronReader #chronReaderSummary {font-size:20px!important;line-height:1.5!important;}
+html body #page-chronicle #chronReader #chronReaderBody {font-size:23px!important;line-height:1.55!important;column-count:2;column-width:auto;column-gap:30px;column-rule:1px solid #aa895166;}
+html body #page-chronicle #chronReader #chronReaderBody :is(p,li,a,strong) {font-size:inherit!important;line-height:inherit!important;}
+html body #page-chronicle #chronReader #chronReaderBody strong {font-weight:700!important;}
+html body #page-chronicle #chronReader #chronReaderBody :is(h2,h3,h4) {font-size:27px!important;color:#842b23!important;line-height:1.25!important;}
+html body #page-chronicle #chronReader #chronReaderBody p:first-of-type::first-letter {font-family:'Ponomar',Georgia,serif!important;color:#842b23!important;font-size:2.8em!important;line-height:.9!important;}
+html body #page-chronicle #chronReader #chronReaderBody a {color:#783820!important;text-decoration:underline;}
+html body #page-chronicle #chronReader #chronReaderImage {width:100%;max-height:380px;object-fit:contain;background:#d9c69d;border:4px double #9d793e;margin:0 auto 12px;}
+html body #page-chronicle #chronReader #chronReaderActions button {background:#e1cda6!important;color:#352519!important;border-color:#aa8951!important;}
+html body #page-chronicle #chronReader[hidden],html body #page-chronicle #chronReaderImage[hidden] {display:none!important;}
+@media(max-width:850px){html body #page-chronicle #chronReader #chronReaderBody {column-count:1;font-size:21px!important;}}
